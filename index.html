@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#09090b" />
+  <title>FisioAgenda Pro — Gestão de Horários</title>
+  <link rel="manifest" href="manifest.json" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <style>
+    body {
+      background-color: #09090b;
+      color: #f4f4f5;
+      -webkit-tap-highlight-color: transparent;
+    }
+    /* Custom Scrollbar Dark */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #09090b; }
+    ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30" x-data="agendaApp()" x-init="init()">
+
+  <!-- Header Superior -->
+  <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 px-4 py-3">
+    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-lg bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">
+          F
+        </div>
+        <div>
+          <h1 class="text-base font-bold tracking-tight text-white leading-none">FisioAgenda</h1>
+          <p class="text-xs text-zinc-400 mt-0.5">Grade Semanal & Atendimentos</p>
+        </div>
+      </div>
+
+      <!-- Abas de Navegação -->
+      <div class="flex items-center bg-zinc-900 p-1 rounded-lg border border-zinc-800">
+        <button 
+          @click="tab = 'grade'" 
+          :class="tab === 'grade' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'"
+          class="px-3 py-1.5 rounded-md text-xs font-medium transition">
+          Grade Semanal
+        </button>
+        <button 
+          @click="tab = 'metricas'" 
+          :class="tab === 'metricas' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'"
+          class="px-3 py-1.5 rounded-md text-xs font-medium transition">
+          Atendimentos
+        </button>
+      </div>
+
+      <!-- Botões de Ação -->
+      <div class="flex items-center gap-2">
+        <button 
+          @click="openNewTimeModal()" 
+          class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
+          + Horário
+        </button>
+        <button 
+          @click="openAddModal()" 
+          class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/50 transition">
+          + Paciente
+        </button>
+      </div>
+    </div>
+
+    <!-- Banner de Modo Movimentação (Mobile/Desktop) -->
+    <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 flex items-center justify-between">
+      <div class="text-xs text-amber-300">
+        Movendo <strong class="text-white" x-text="movingSlot?.name"></strong> — toque em qualquer horário vazio ou ocupado para trocar.
+      </div>
+      <button @click="movingSlot = null" class="text-xs font-semibold text-amber-400 hover:text-amber-200 underline ml-3">
+        Cancelar
+      </button>
+    </div>
+  </header>
+
+  <!-- CONTEÚDO 1: GRADE SEMANAL MATRICIAL -->
+  <main x-show="tab === 'grade'" class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4">
+    <div class="bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left min-w-[640px]">
+          <thead>
+            <tr class="bg-zinc-900/90 border-b border-zinc-800">
+              <th class="w-20 py-3 px-2 text-center text-xs font-semibold text-zinc-400 uppercase tracking-wider border-r border-zinc-800">
+                Horário
+              </th>
+              <template x-for="day in days" :key="day.id">
+                <th class="py-3 px-2 text-center text-xs font-semibold text-zinc-200 uppercase tracking-wider border-r border-zinc-800 last:border-r-0">
+                  <span x-text="day.name"></span>
+                </th>
+              </template>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-800/80">
+            <template x-for="time in timeSlots" :key="time">
+              <tr class="hover:bg-zinc-900/30 transition-colors">
+                <!-- Coluna Horário -->
+                <td class="py-2 px-2 text-center border-r border-zinc-800 bg-zinc-900/40 relative group">
+                  <span class="text-xs font-mono font-bold text-zinc-300" x-text="time"></span>
+                  <button 
+                    @click="removeTimeSlot(time)" 
+                    title="Remover linha de horário"
+                    class="hidden group-hover:flex absolute -top-1 -right-1 w-4 h-4 bg-red-600 text-white rounded-full items-center justify-center text-[10px]">
+                    ×
+                  </button>
+                </td>
+
+                <!-- Células dos Dias -->
+                <template x-for="day in days" :key="day.id">
+                  <td 
+                    @click="handleCellClick(day.id, time)"
+                    @dragover.prevent
+                    @drop="handleDrop(day.id, time)"
+                    :class="movingSlot ? 'cursor-pointer ring-1 ring-inset ring-amber-500/30 hover:bg-amber-500/10' : 'cursor-pointer hover:bg-zinc-900'"
+                    class="p-1.5 border-r border-zinc-800/80 last:border-r-0 h-14 align-middle transition">
+                    
+                    <!-- Slot Preenchido -->
+                    <template x-if="getSlot(day.id, time)">
+                      <div 
+                        draggable="true"
+                        @dragstart="handleDragStart(day.id, time)"
+                        :style="`background-color: ${getSlot(day.id, time).color};`"
+                        class="w-full h-full min-h-[42px] rounded-lg px-2 py-1.5 flex flex-col justify-center items-center text-center shadow-md border border-white/15 select-none transition transform active:scale-95">
+                        <span class="text-xs font-bold text-white leading-tight drop-shadow-sm line-clamp-2" x-text="getSlot(day.id, time).name"></span>
+                      </div>
+                    </template>
+
+                    <!-- Slot Vazio -->
+                    <template x-if="!getSlot(day.id, time)">
+                      <div class="w-full h-full min-h-[42px] rounded-lg border border-dashed border-zinc-800/70 flex items-center justify-center opacity-0 hover:opacity-100 transition">
+                        <span class="text-[11px] text-zinc-500">+ Adicionar</span>
+                      </div>
+                    </template>
+
+                  </td>
+                </template>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="mt-3 flex flex-wrap items-center justify-between text-xs text-zinc-500 gap-2">
+      <span>Dica: Toque em um horário vazio para agendar ou em um paciente para mover/editar.</span>
+      <button @click="resetDemoData()" class="text-zinc-500 hover:text-zinc-300 underline">Restaurar exemplo</button>
+    </div>
+  </main>
+
+  <!-- CONTEÚDO 2: DASHBOARD DE ATENDIMENTOS (SEMANA, MÊS, ANO) -->
+  <main x-show="tab === 'metricas'" x-cloak class="flex-1 max-w-4xl w-full mx-auto p-4 space-y-5">
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+        <p class="text-xs text-zinc-400 uppercase font-semibold">Sessões na Semana</p>
+        <p class="text-3xl font-bold text-white mt-1" x-text="totalWeeklySessions()"></p>
+        <p class="text-xs text-emerald-400 mt-1">Horários ativos na grade</p>
+      </div>
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+        <p class="text-xs text-zinc-400 uppercase font-semibold">Previsão no Mês</p>
+        <p class="text-3xl font-bold text-white mt-1" x-text="totalWeeklySessions() * 4"></p>
+        <p class="text-xs text-zinc-400 mt-1">Baseado em 4 semanas</p>
+      </div>
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+        <p class="text-xs text-zinc-400 uppercase font-semibold">Previsão no Ano</p>
+        <p class="text-3xl font-bold text-white mt-1" x-text="totalWeeklySessions() * 48"></p>
+        <p class="text-xs text-zinc-400 mt-1">Estimativa anual</p>
+      </div>
+    </div>
+
+    <!-- Resumo por Paciente -->
+    <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
+      <h2 class="text-sm font-bold text-white mb-3">Frequência Semanal por Paciente</h2>
+      <div class="space-y-2">
+        <template x-for="item in patientSummary()" :key="item.name">
+          <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800/80 px-3 py-2.5 rounded-lg">
+            <div class="flex items-center gap-2.5">
+              <span class="w-3.5 h-3.5 rounded-full" :style="`background-color: ${item.color}`"></span>
+              <span class="text-sm font-medium text-zinc-200" x-text="item.name"></span>
+            </div>
+            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300" x-text="`${item.count}x por semana`"></span>
+          </div>
+        </template>
+        <p x-show="patientSummary().length === 0" class="text-xs text-zinc-500">Nenhum paciente agendado na grade ainda.</p>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: ADICIONAR PACIENTE (COM OPÇÃO DE REPETIR 2x OU 3x) -->
+  <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="showAddModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Agendar Paciente</h3>
+        <button @click="showAddModal = false" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Nome do Paciente</label>
+          <input 
+            type="text" 
+            x-model="form.name" 
+            placeholder="Ex: Seu Antônio"
+            class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1">Horário</label>
+          <select x-model="form.time" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <template x-for="t in timeSlots" :key="t">
+              <option :value="t" x-text="t"></option>
+            </template>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Dias da Semana (selecione 1, 2 ou 3x)</label>
+          <div class="grid grid-cols-5 gap-1.5">
+            <template x-for="day in days" :key="day.id">
+              <button 
+                type="button"
+                @click="toggleFormDay(day.id)"
+                :class="form.selectedDays.includes(day.id) ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700'"
+                class="py-2 rounded-lg border text-xs font-semibold transition">
+                <span x-text="day.short"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Cor do Cartão na Grade</label>
+          <div class="flex flex-wrap gap-2">
+            <template x-for="c in palette" :key="c">
+              <button 
+                type="button"
+                @click="form.color = c"
+                :style="`background-color: ${c}`"
+                :class="form.color === c ? 'ring-2 ring-white scale-110' : 'opacity-75 hover:opacity-100'"
+                class="w-7 h-7 rounded-full transition">
+              </button>
+            </template>
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-2 flex justify-end gap-2">
+        <button @click="showAddModal = false" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300">
+          Cancelar
+        </button>
+        <button @click="saveAppointment()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
+          Salvar na Grade
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: AÇÕES DO PACIENTE SELECIONADO (MOVER / EDITAR / APAGAR) -->
+  <div x-show="showActionModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+      <div>
+        <span class="text-xs text-zinc-400" x-text="`${getDayName(selectedCell?.day)} às ${selectedCell?.time}`"></span>
+        <h3 class="text-lg font-bold text-white mt-0.5" x-text="selectedSlotData?.name"></h3>
+      </div>
+
+      <div class="space-y-2">
+        <button 
+          @click="startMoveMode()" 
+          class="w-full py-2.5 px-3 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
+          Mover para outro horário / dia
+        </button>
+
+        <button 
+          @click="deleteSingleSlot()" 
+          class="w-full py-2.5 px-3 rounded-lg bg-red-600/15 hover:bg-red-600/25 border border-red-500/30 text-red-400 text-xs font-semibold transition">
+          Remover apenas este horário
+        </button>
+
+        <button 
+          @click="deleteAllPatientSlots()" 
+          class="w-full py-2 px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 text-xs transition">
+          Remover paciente de todos os dias
+        </button>
+      </div>
+
+      <button @click="showActionModal = false" class="w-full py-2 text-xs text-zinc-500 hover:text-zinc-300">
+        Fechar
+      </button>
+    </div>
+  </div>
+
+  <!-- MODAL: NOVO HORÁRIO NA GRADE -->
+  <div x-show="showTimeModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="showTimeModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-5 shadow-2xl space-y-4">
+      <h3 class="text-base font-bold text-white">Adicionar Horário</h3>
+      <div>
+        <label class="block text-xs text-zinc-400 mb-1">Horário (Ex: 14:00 ou 17:10)</label>
+        <input 
+          type="text" 
+          x-model="newTimeInput" 
+          placeholder="00:00"
+          class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button @click="showTimeModal = false" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
+        <button @click="addTimeSlot()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white">Adicionar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js').catch(() => {});
+    }
+
+    function agendaApp() {
+      return {
+        tab: 'grade',
+        days: [
+          { id: 1, name: 'Segunda', short: 'Seg' },
+          { id: 2, name: 'Terça', short: 'Ter' },
+          { id: 3, name: 'Quarta', short: 'Qua' },
+          { id: 4, name: 'Quinta', short: 'Qui' },
+          { id: 5, name: 'Sexta', short: 'Sex' }
+        ],
+        timeSlots: ['07:00', '07:45', '08:35', '09:30', '10:15', '14:00', '14:45', '15:35', '16:20', '17:10'],
+        schedule: {}, // chave: "day-time", valor: { name, color }
+        palette: [
+          '#15803d', // Verde
+          '#b45309', // Laranja escuro
+          '#1d4ed8', // Azul
+          '#6d28d9', // Roxo
+          '#be123c', // Carmesim
+          '#0f766e', // Teal
+          '#4338ca', // Índigo
+          '#3f3f46'  // Grafite
+        ],
+        showAddModal: false,
+        showActionModal: false,
+        showTimeModal: false,
+        newTimeInput: '',
+        selectedCell: null,
+        selectedSlotData: null,
+        movingSlot: null,
+        dragSource: null,
+        form: {
+          name: '',
+          time: '07:00',
+          selectedDays: [1],
+          color: '#15803d'
+        },
+
+        init() {
+          const savedTimes = localStorage.getItem('fisio_times');
+          const savedSchedule = localStorage.getItem('fisio_schedule');
+          if (savedTimes) this.timeSlots = JSON.parse(savedTimes);
+          if (savedSchedule) {
+            this.schedule = JSON.parse(savedSchedule);
+          } else {
+            this.resetDemoData();
+          }
+        },
+
+        saveStorage() {
+          localStorage.setItem('fisio_times', JSON.stringify(this.timeSlots));
+          localStorage.setItem('fisio_schedule', JSON.stringify(this.schedule));
+        },
+
+        getSlot(dayId, time) {
+          return this.schedule[`${dayId}-${time}`] || null;
+        },
+
+        getDayName(dayId) {
+          const d = this.days.find(item => item.id === dayId);
+          return d ? d.name : '';
+        },
+
+        handleCellClick(dayId, time) {
+          // Se estiver no modo de movimentação
+          if (this.movingSlot) {
+            const targetKey = `${dayId}-${time}`;
+            const sourceKey = `${this.movingSlot.fromDay}-${this.movingSlot.fromTime}`;
+            const existingTarget = this.schedule[targetKey];
+
+            // Move ou troca de lugar
+            this.schedule[targetKey] = {
+              name: this.movingSlot.name,
+              color: this.movingSlot.color
+            };
+
+            if (existingTarget && targetKey !== sourceKey) {
+              this.schedule[sourceKey] = existingTarget;
+            } else if (targetKey !== sourceKey) {
+              delete this.schedule[sourceKey];
+            }
+
+            this.movingSlot = null;
+            this.saveStorage();
+            return;
+          }
+
+          const existing = this.getSlot(dayId, time);
+          if (existing) {
+            this.selectedCell = { day: dayId, time };
+            this.selectedSlotData = existing;
+            this.showActionModal = true;
+          } else {
+            this.form = {
+              name: '',
+              time: time,
+              selectedDays: [dayId],
+              color: this.palette[Math.floor(Math.random() * this.palette.length)]
+            };
+            this.showAddModal = true;
+          }
+        },
+
+        // Drag and Drop Desktop
+        handleDragStart(dayId, time) {
+          this.dragSource = { dayId, time };
+        },
+
+        handleDrop(targetDay, targetTime) {
+          if (!this.dragSource) return;
+          const sourceKey = `${this.dragSource.dayId}-${this.dragSource.time}`;
+          const targetKey = `${targetDay}-${targetTime}`;
+          if (sourceKey === targetKey) return;
+
+          const sourceData = this.schedule[sourceKey];
+          const targetData = this.schedule[targetKey];
+
+          this.schedule[targetKey] = sourceData;
+          if (targetData) {
+            this.schedule[sourceKey] = targetData;
+          } else {
+            delete this.schedule[sourceKey];
+          }
+          this.dragSource = null;
+          this.saveStorage();
+        },
+
+        openAddModal() {
+          this.form = {
+            name: '',
+            time: this.timeSlots[0] || '07:00',
+            selectedDays: [1, 3], // Padrão sugerido 2x na semana
+            color: this.palette[0]
+          };
+          this.showAddModal = true;
+        },
+
+        toggleFormDay(dayId) {
+          if (this.form.selectedDays.includes(dayId)) {
+            if (this.form.selectedDays.length > 1) {
+              this.form.selectedDays = this.form.selectedDays.filter(d => d !== dayId);
+            }
+          } else {
+            this.form.selectedDays.push(dayId);
+          }
+        },
+
+        saveAppointment() {
+          if (!this.form.name.trim()) return;
+          this.form.selectedDays.forEach(dayId => {
+            this.schedule[`${dayId}-${this.form.time}`] = {
+              name: this.form.name.trim(),
+              color: this.form.color
+            };
+          });
+          this.saveStorage();
+          this.showAddModal = false;
+        },
+
+        startMoveMode() {
+          this.movingSlot = {
+            fromDay: this.selectedCell.day,
+            fromTime: this.selectedCell.time,
+            name: this.selectedSlotData.name,
+            color: this.selectedSlotData.color
+          };
+          this.showActionModal = false;
+        },
+
+        deleteSingleSlot() {
+          delete this.schedule[`${this.selectedCell.day}-${this.selectedCell.time}`];
+          this.saveStorage();
+          this.showActionModal = false;
+        },
+
+        deleteAllPatientSlots() {
+          const targetName = this.selectedSlotData.name;
+          Object.keys(this.schedule).forEach(key => {
+            if (this.schedule[key].name === targetName) {
+              delete this.schedule[key];
+            }
+          });
+          this.saveStorage();
+          this.showActionModal = false;
+        },
+
+        openNewTimeModal() {
+          this.newTimeInput = '';
+          this.showTimeModal = true;
+        },
+
+        addTimeSlot() {
+          const clean = this.newTimeInput.trim();
+          if (clean && !this.timeSlots.includes(clean)) {
+            this.timeSlots.push(clean);
+            this.timeSlots.sort();
+            this.saveStorage();
+          }
+          this.showTimeModal = false;
+        },
+
+        removeTimeSlot(time) {
+          if (confirm(`Remover o horário ${time} da grade?`)) {
+            this.timeSlots = this.timeSlots.filter(t => t !== time);
+            Object.keys(this.schedule).forEach(key => {
+              if (key.endsWith(`-${time}`)) delete this.schedule[key];
+            });
+            this.saveStorage();
+          }
+        },
+
+        totalWeeklySessions() {
+          return Object.keys(this.schedule).length;
+        },
+
+        patientSummary() {
+          const map = {};
+          Object.values(this.schedule).forEach(slot => {
+            if (!map[slot.name]) {
+              map[slot.name] = { name: slot.name, color: slot.color, count: 0 };
+            }
+            map[slot.name].count++;
+          });
+          return Object.values(map).sort((a, b) => b.count - a.count);
+        },
+
+        resetDemoData() {
+          this.schedule = {
+            '1-07:00': { name: 'Seu Garcia', color: '#b45309' },
+            '3-07:00': { name: 'Seu Garcia', color: '#b45309' },
+            '2-07:00': { name: 'Dona Vilanir', color: '#15803d' },
+            '4-07:00': { name: 'Dona Vilanir', color: '#15803d' },
+            '5-07:00': { name: 'Dona Luzieda', color: '#6d28d9' },
+            '1-07:45': { name: 'Seu Toinho', color: '#4338ca' },
+            '2-07:45': { name: 'Seu Toinho', color: '#4338ca' },
+            '4-07:45': { name: 'Seu Toinho', color: '#4338ca' },
+            '1-08:35': { name: 'Seu Zé', color: '#3f3f46' },
+            '2-08:35': { name: 'Seu Zé', color: '#3f3f46' },
+            '4-08:35': { name: 'Seu Zé', color: '#3f3f46' },
+            '1-14:00': { name: 'Dona Aldacir', color: '#1d4ed8' },
+            '3-14:00': { name: 'Dona Aldacir', color: '#1d4ed8' },
+            '2-14:45': { name: 'Conceição', color: '#be123c' },
+            '4-14:45': { name: 'Conceição', color: '#be123c' }
+          };
+          this.saveStorage();
+        }
+      };
+    }
+  </script>
+</body>
+</html>
