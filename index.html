@@ -17,342 +17,251 @@
       color: #f4f4f5;
       -webkit-tap-highlight-color: transparent;
     }
-    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar { width: 3px; height: 3px; }
     ::-webkit-scrollbar-track { background: #09090b; }
     ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 2px; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased" x-data="agendaApp()" x-init="init()">
 
-  <!-- TELA DE AUTENTICAÇÃO / SENHA (54321) -->
-  <div x-show="!authenticated" class="fixed inset-0 z-50 bg-zinc-950 flex items-center justify-center p-4">
-    <div class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-6 shadow-2xl text-center space-y-5">
-      <img src="./logo.png" alt="Logo" class="w-14 h-14 rounded-2xl object-cover mx-auto border border-zinc-700 shadow-md" />
-      <div>
-        <h2 class="text-sm font-bold text-white tracking-wide">Diego Ponciano</h2>
-        <p class="text-[11px] text-zinc-400 mt-0.5">Insira a senha de acesso</p>
+  <!-- Header Limpo e Direto -->
+  <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800/80 px-3 py-2.5">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <img src="./logo.png" alt="Logo" class="w-8 h-8 rounded-xl object-cover border border-zinc-800 shadow-sm" />
+        <div>
+          <h1 class="text-xs font-bold tracking-tight text-white leading-none">Diego Ponciano</h1>
+          <p class="text-[9px] text-zinc-400 mt-0.5">Fisioterapia</p>
+        </div>
       </div>
 
-      <form @submit.prevent="checkPassword" class="space-y-3">
-        <input 
-          type="password" 
-          x-model="passwordInput" 
-          maxlength="5"
-          placeholder="•••••"
-          autofocus
-          class="w-full bg-zinc-950 border border-zinc-700 rounded-xl py-2.5 text-center text-lg tracking-widest text-white focus:outline-none focus:border-emerald-500" />
-        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white transition shadow-lg shadow-emerald-950/50">
-          Desbloquear Sistema
+      <!-- Abas -->
+      <div class="flex items-center bg-zinc-900 p-0.5 rounded-lg border border-zinc-800">
+        <button 
+          @click="tab = 'grade'" 
+          :class="tab === 'grade' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400'"
+          class="px-2.5 py-1 rounded-md text-[11px] font-medium transition">
+          Grade
         </button>
-      </form>
-      <p x-show="authError" class="text-[11px] text-red-400 font-medium">Senha incorreta. Tente novamente.</p>
+        <button 
+          @click="tab = 'dashboard'" 
+          :class="tab === 'dashboard' ? 'bg-zinc-800 text-emerald-400 shadow-sm' : 'text-zinc-400'"
+          class="px-2.5 py-1 rounded-md text-[11px] font-medium transition">
+          Gestão
+        </button>
+      </div>
+
+      <!-- Ações -->
+      <div class="flex items-center gap-1.5">
+        <button @click="openNewTimeModal()" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-[11px] text-zinc-300">
+          +Hora
+        </button>
+        <button @click="openAddModal()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-semibold text-white shadow">
+          +Paciente
+        </button>
+      </div>
+    </div>
+
+    <!-- Alerta de Movimentação -->
+    <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-1.5 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1 flex items-center justify-between text-[11px]">
+      <span class="text-amber-300">Movendo <strong class="text-white" x-text="movingSlot?.name"></strong> — toque em outro horário.</span>
+      <button @click="movingSlot = null" class="font-semibold text-amber-400 underline">Cancelar</button>
+    </div>
+  </header>
+
+  <!-- GRADE SEMANAL (Ajustada para caber perfeitamente no celular) -->
+  <main x-show="tab === 'grade'" class="flex-1 max-w-6xl w-full mx-auto p-1.5 sm:p-4">
+    <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl overflow-hidden shadow-xl">
+      <div class="overflow-x-auto">
+        <table class="w-full border-collapse text-left min-w-[520px]">
+          <thead>
+            <tr class="bg-zinc-900/80 border-b border-zinc-800">
+              <th class="w-14 py-2 px-1 text-center text-[10px] font-semibold text-zinc-400 uppercase border-r border-zinc-800">
+                Hora
+              </th>
+              <template x-for="day in days" :key="day.id">
+                <th class="py-2 px-1 text-center text-[10px] font-semibold text-zinc-300 uppercase border-r border-zinc-800 last:border-r-0">
+                  <span x-text="day.short"></span>
+                </th>
+              </template>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-zinc-800/50">
+            <template x-for="time in timeSlots" :key="time">
+              <tr class="hover:bg-zinc-900/20 transition-colors">
+                <td class="py-1.5 px-1 text-center border-r border-zinc-800 bg-zinc-900/30 relative group">
+                  <span class="text-[11px] font-mono font-medium text-zinc-400" x-text="time"></span>
+                  <button 
+                    @click="removeTimeSlot(time)" 
+                    title="Remover horário"
+                    class="hidden group-hover:flex absolute -top-1 -right-1 w-3.5 h-3.5 bg-red-600 text-white rounded-full items-center justify-center text-[9px]">
+                    ×
+                  </button>
+                </td>
+                <template x-for="day in days" :key="day.id">
+                  <td 
+                    @click="handleCellClick(day.id, time)"
+                    @dragover.prevent
+                    @drop="handleDrop(day.id, time)"
+                    :class="movingSlot ? 'cursor-pointer ring-1 ring-inset ring-amber-500/30 bg-amber-500/10' : 'cursor-pointer hover:bg-zinc-900/40'"
+                    class="p-1 border-r border-zinc-800/50 last:border-r-0 h-12 align-middle transition">
+                    
+                    <template x-if="getSlot(day.id, time)">
+                      <div 
+                        draggable="true"
+                        @dragstart="handleDragStart(day.id, time)"
+                        :style="`background-color: ${getSlot(day.id, time).color};`"
+                        class="w-full h-full min-h-[36px] rounded-lg px-1.5 py-1 flex flex-col justify-center items-center text-center shadow-sm border border-white/10 select-none relative group">
+                        <span class="text-[11px] font-bold text-white leading-tight line-clamp-1 drop-shadow-sm" x-text="getSlot(day.id, time).name"></span>
+                        <span x-show="getSlot(day.id, time).note" class="absolute top-0.5 right-0.5 w-1.5 h-1.5 rounded-full bg-white" title="Possui nota"></span>
+                      </div>
+                    </template>
+
+                    <template x-if="!getSlot(day.id, time)">
+                      <div class="w-full h-full min-h-[36px] rounded-lg border border-dashed border-zinc-800/30 flex items-center justify-center opacity-0 hover:opacity-100 transition">
+                        <span class="text-[9px] text-zinc-600">+</span>
+                      </div>
+                    </template>
+                  </td>
+                </template>
+              </tr>
+            </template>
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="mt-2 text-[10px] text-zinc-500 px-1">
+      💡 Toque em um horário para agendar ou em cima de um paciente para gerenciar/anotar.
+    </div>
+  </main>
+
+  <!-- DASHBOARD / GESTÃO -->
+  <main x-show="tab === 'dashboard'" x-cloak class="flex-1 max-w-6xl w-full mx-auto p-3 space-y-3">
+    <div class="grid grid-cols-2 gap-2.5">
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+        <p class="text-[10px] text-zinc-400 uppercase">Sessões Semanais</p>
+        <p class="text-xl font-bold text-white mt-0.5" x-text="totalWeeklySessions()"></p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+        <p class="text-[10px] text-zinc-400 uppercase">Sessões Mês (Est.)</p>
+        <p class="text-xl font-bold text-white mt-0.5" x-text="totalWeeklySessions() * 4"></p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+        <p class="text-[10px] text-zinc-400 uppercase">Ocupação</p>
+        <p class="text-xl font-bold text-white mt-0.5" x-text="occupancyRate() + '%'"></p>
+      </div>
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3">
+        <p class="text-[10px] text-zinc-400 uppercase">Faturamento Est.</p>
+        <p class="text-xl font-bold text-emerald-400 mt-0.5" x-text="estimatedRevenue()"></p>
+        <div class="mt-1 flex items-center gap-1 text-[10px] text-zinc-400">
+          <span>R$</span>
+          <input type="number" x-model.number="sessionPrice" @change="saveSessionPrice()" class="w-12 bg-zinc-950 border border-zinc-700 rounded px-1 text-white text-center font-bold text-xs" />
+        </div>
+      </div>
+    </div>
+
+    <div class="bg-zinc-900 border border-zinc-800 rounded-xl p-3.5 space-y-2">
+      <h2 class="text-xs font-bold text-zinc-300 uppercase">Frequência por Paciente</h2>
+      <div class="space-y-1.5 max-h-[220px] overflow-y-auto">
+        <template x-for="item in patientSummary()" :key="item.name">
+          <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 px-3 py-2 rounded-lg text-xs">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full" :style="`background-color: ${item.color}`"></span>
+              <span class="font-bold text-white" x-text="item.name"></span>
+            </div>
+            <span class="text-[11px] px-2 py-0.5 rounded bg-zinc-800 text-emerald-400 font-semibold" x-text="item.count + 'x / semana'"></span>
+          </div>
+        </template>
+        <div x-show="patientSummary().length === 0" class="text-center py-6 text-xs text-zinc-500">Nenhum paciente agendado.</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- MODAL: NOVO PACIENTE -->
+  <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="showAddModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-xs font-bold text-white uppercase">Novo Agendamento</h3>
+        <button @click="showAddModal = false" class="text-zinc-400 text-base">&times;</button>
+      </div>
+      <div class="space-y-2.5 text-xs">
+        <div>
+          <label class="block text-zinc-400 mb-0.5">Nome do Paciente</label>
+          <input type="text" x-model="form.name" placeholder="Ex: Seu Antônio" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-0.5">Horário</label>
+          <select x-model="form.time" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
+            <template x-for="t in timeSlots" :key="t"><option :value="t" x-text="t"></option></template>
+          </select>
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-0.5">Repetir nos Dias</label>
+          <div class="grid grid-cols-5 gap-1">
+            <template x-for="day in days" :key="day.id">
+              <button type="button" @click="toggleFormDay(day.id)" :class="form.selectedDays.includes(day.id) ? 'bg-emerald-600 text-white' : 'bg-zinc-950 text-zinc-400 border border-zinc-800'" class="py-1 rounded-lg text-[10px] font-semibold">
+                <span x-text="day.short"></span>
+              </button>
+            </template>
+          </div>
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-0.5">Observação / Nota</label>
+          <input type="text" x-model="form.note" placeholder="Ex: Dor lombar" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-zinc-400 mb-0.5">Cor</label>
+          <div class="flex gap-2">
+            <template x-for="c in palette" :key="c">
+              <button type="button" @click="form.color = c" :style="`background-color: ${c}`" :class="form.color === c ? 'ring-2 ring-white' : 'opacity-75'" class="w-5 h-5 rounded-full"></button>
+            </template>
+          </div>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button @click="showAddModal = false" class="px-3 py-1.5 rounded-xl bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
+        <button @click="saveAppointment()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Salvar</button>
+      </div>
     </div>
   </div>
 
-  <!-- APLICATIVO PRINCIPAL (Liberado após senha) -->
-  <div x-show="authenticated" class="min-h-screen flex flex-col" x-cloak>
-    
-    <!-- Header Executivo -->
-    <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800/80 px-3 sm:px-4 py-3">
-      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
-        <div class="flex items-center gap-2.5">
-          <img src="./logo.png" alt="Logo Diego Ponciano" class="w-9 h-9 rounded-xl object-cover border border-zinc-800 shadow-sm" />
-          <div>
-            <h1 class="text-sm font-bold tracking-tight text-white leading-none">Diego Ponciano</h1>
-            <p class="text-[10px] text-zinc-400 mt-0.5">Fisioterapia & Envelhecimento Ativo</p>
-          </div>
+  <!-- MODAL: GERENCIAR PACIENTE (Com Confirmação) -->
+  <div x-show="showActionModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-4 space-y-3">
+      <div class="flex justify-between items-start">
+        <div>
+          <span class="text-[10px] text-zinc-400" x-text="`${getDayName(selectedCell?.day)} às ${selectedCell?.time}`"></span>
+          <h3 class="text-sm font-bold text-white mt-0.5" x-text="selectedSlotData?.name"></h3>
         </div>
-
-        <!-- Abas de Navegação -->
-        <div class="flex items-center bg-zinc-900 p-1 rounded-xl border border-zinc-800">
-          <button 
-            @click="tab = 'grade'" 
-            :class="tab === 'grade' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'"
-            class="px-3 py-1.5 rounded-lg text-xs font-medium transition">
-            Grade Semanal
-          </button>
-          <button 
-            @click="tab = 'dashboard'" 
-            :class="tab === 'dashboard' ? 'bg-zinc-800 text-emerald-400 shadow' : 'text-zinc-400 hover:text-zinc-200'"
-            class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            Financeiro & Gestão
-          </button>
-        </div>
-
-        <!-- Ações do Sistema -->
-        <div class="flex items-center gap-2">
-          <button 
-            @click="openNewTimeModal()" 
-            class="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition">
-            + Horário
-          </button>
-          <button 
-            @click="openAddModal()" 
-            class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/40 transition">
-            + Paciente
-          </button>
-          <button 
-            @click="lockApp()" 
-            title="Bloquear tela"
-            class="p-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 hover:text-white transition">
-            🔒
-          </button>
-        </div>
+        <button @click="showActionModal = false" class="text-zinc-400 text-base">&times;</button>
       </div>
 
-      <!-- Alerta de Movimentação -->
-      <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 flex items-center justify-between">
-        <span class="text-xs text-amber-300">
-          Movendo <strong class="text-white" x-text="movingSlot?.name"></strong> — toque em qualquer horário vazio para realocar.
-        </span>
-        <button @click="movingSlot = null" class="text-xs font-semibold text-amber-400 underline ml-2">Cancelar</button>
-      </div>
-    </header>
-
-    <!-- GRADE SEMANAL (Otimizada e sem zoom excessivo) -->
-    <main x-show="tab === 'grade'" class="flex-1 max-w-6xl w-full mx-auto p-2 sm:p-4">
-      <div class="bg-zinc-950 border border-zinc-800/80 rounded-2xl overflow-hidden shadow-2xl">
-        <div class="overflow-x-auto">
-          <table class="w-full border-collapse text-left min-w-[600px]">
-            <thead>
-              <tr class="bg-zinc-900/60 border-b border-zinc-800">
-                <th class="w-16 py-2.5 px-2 text-center text-xs font-semibold text-zinc-400 uppercase tracking-wider border-r border-zinc-800">
-                  Hora
-                </th>
-                <template x-for="day in days" :key="day.id">
-                  <th class="py-2.5 px-2 text-center text-xs font-semibold text-zinc-300 uppercase tracking-wider border-r border-zinc-800 last:border-r-0">
-                    <span x-text="day.name"></span>
-                  </th>
-                </template>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-zinc-800/60">
-              <template x-for="time in timeSlots" :key="time">
-                <tr class="hover:bg-zinc-900/20 transition-colors">
-                  <td class="py-2 px-2 text-center border-r border-zinc-800 bg-zinc-900/30 relative group">
-                    <span class="text-xs font-mono font-medium text-zinc-400" x-text="time"></span>
-                    <button 
-                      @click="removeTimeSlot(time)" 
-                      title="Remover horário"
-                      class="hidden group-hover:flex absolute -top-1 -right-1 w-4 h-4 bg-red-600 text-white rounded-full items-center justify-center text-[10px]">
-                      ×
-                    </button>
-                  </td>
-                  <template x-for="day in days" :key="day.id">
-                    <td 
-                      @click="handleCellClick(day.id, time)"
-                      @dragover.prevent
-                      @drop="handleDrop(day.id, time)"
-                      :class="movingSlot ? 'cursor-pointer ring-1 ring-inset ring-amber-500/30 hover:bg-amber-500/10' : 'cursor-pointer hover:bg-zinc-900/50'"
-                      class="p-1 border-r border-zinc-800/60 last:border-r-0 h-14 align-middle transition">
-                      
-                      <template x-if="getSlot(day.id, time)">
-                        <div 
-                          draggable="true"
-                          @dragstart="handleDragStart(day.id, time)"
-                          :style="`background-color: ${getSlot(day.id, time).color};`"
-                          class="w-full h-full min-h-[42px] rounded-xl px-2 py-1 flex flex-col justify-center items-center text-center shadow-sm border border-white/10 select-none transition transform active:scale-95 relative group">
-                          <span class="text-xs font-bold text-white leading-tight line-clamp-1 drop-shadow-sm" x-text="getSlot(day.id, time).name"></span>
-                          <span x-show="getSlot(day.id, time).note" class="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-white" title="Contém nota"></span>
-                        </div>
-                      </template>
-
-                      <template x-if="!getSlot(day.id, time)">
-                        <div class="w-full h-full min-h-[42px] rounded-xl border border-dashed border-zinc-800/30 flex items-center justify-center opacity-0 hover:opacity-100 transition">
-                          <span class="text-[10px] text-zinc-600">+</span>
-                        </div>
-                      </template>
-                    </td>
-                  </template>
-                </tr>
-              </template>
-            </tbody>
-          </table>
-        </div>
-      </div>
-      <div class="mt-2.5 text-[11px] text-zinc-500 px-1">
-        Toque em um horário livre para agendar ou em cima de um paciente para gerenciar.
-      </div>
-    </main>
-
-    <!-- DASHBOARD FINANCEIRO E GERENCIAL -->
-    <main x-show="tab === 'dashboard'" x-cloak class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4 space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl">
-          <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Sessões Semanais</p>
-          <p class="text-2xl font-black text-white mt-1" x-text="totalWeeklySessions()"></p>
-          <p class="mt-2 text-[11px] text-emerald-400 font-medium">Horários ativos na grade</p>
-        </div>
-
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl">
-          <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Sessões Mensais (Est.)</p>
-          <p class="text-2xl font-black text-white mt-1" x-text="totalWeeklySessions() * 4"></p>
-          <p class="mt-2 text-[11px] text-blue-400 font-medium">Projeção de 4 semanas</p>
-        </div>
-
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl">
-          <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Ocupação da Grade</p>
-          <p class="text-2xl font-black text-white mt-1" x-text="occupancyRate() + '%'"></p>
-          <div class="mt-2.5 w-full bg-zinc-800 rounded-full h-1.5 overflow-hidden">
-            <div class="bg-emerald-500 h-full" :style="`width: ${occupancyRate()}%`"></div>
-          </div>
-        </div>
-
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 shadow-xl">
-          <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Faturamento Est.</p>
-          <p class="text-2xl font-black text-emerald-400 mt-1" x-text="estimatedRevenue()"></p>
-          <div class="mt-2 flex items-center gap-1 text-[11px] text-zinc-400 font-medium">
-            <span>Sessão: R$</span>
-            <input 
-              type="number" 
-              x-model.number="sessionPrice" 
-              @change="saveSessionPrice()"
-              class="w-14 bg-zinc-950 border border-zinc-700 rounded px-1 text-white text-xs font-bold text-center focus:outline-none focus:border-emerald-500" />
-          </div>
-        </div>
+      <div class="space-y-1 text-xs">
+        <label class="block text-zinc-400">Anotações Clínicas</label>
+        <textarea x-model="selectedSlotData.note" @input="updateNote()" placeholder="Notas da sessão..." rows="2" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-2 text-white focus:outline-none focus:border-emerald-500 resize-none"></textarea>
       </div>
 
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        <div class="lg:col-span-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
-          <div class="flex items-center justify-between mb-3">
-            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-300">Frequência por Paciente</h2>
-            <span class="text-xs text-zinc-400" x-text="patientSummary().length + ' cadastrados'"></span>
-          </div>
-
-          <div class="space-y-2 max-h-[260px] overflow-y-auto pr-1">
-            <template x-for="item in patientSummary()" :key="item.name">
-              <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800 px-3.5 py-2 rounded-xl">
-                <div class="flex items-center gap-2.5">
-                  <span class="w-3 h-3 rounded-full" :style="`background-color: ${item.color}`"></span>
-                  <span class="text-xs font-bold text-white" x-text="item.name"></span>
-                </div>
-                <span class="text-xs font-semibold px-2 py-0.5 rounded bg-zinc-800 text-emerald-400" x-text="item.count + 'x / semana'"></span>
-              </div>
-            </template>
-            <div x-show="patientSummary().length === 0" class="text-center py-8 text-xs text-zinc-500">
-              Nenhum paciente na grade.
-            </div>
-          </div>
-        </div>
-
-        <div class="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between">
-          <div>
-            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-300 mb-3">Parâmetros do Sistema</h2>
-            <div class="space-y-2.5 text-xs text-zinc-300">
-              <div class="flex justify-between pb-2 border-b border-zinc-800">
-                <span class="text-zinc-400">Segurança:</span>
-                <span class="font-semibold text-emerald-400">PIN Ativo (54321)</span>
-              </div>
-              <div class="flex justify-between pb-2 border-b border-zinc-800">
-                <span class="text-zinc-400">Dias Úteis:</span>
-                <span class="font-semibold text-white">Segunda a Sexta</span>
-              </div>
-              <div class="flex justify-between">
-                <span class="text-zinc-400">Banco de Dados:</span>
-                <span class="font-semibold text-emerald-400">Supabase Cloud</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="mt-6 pt-4 border-t border-zinc-800">
-            <button @click="tab = 'grade'" class="w-full py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">
-              Voltar para a Grade
-            </button>
-          </div>
-        </div>
-      </div>
-    </main>
-
-    <!-- MODAL: NOVO PACIENTE -->
-    <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div @click.away="showAddModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-3.5">
-        <div class="flex items-center justify-between">
-          <h3 class="text-sm font-bold text-white">Novo Agendamento</h3>
-          <button @click="showAddModal = false" class="text-zinc-400 hover:text-white text-lg">&times;</button>
-        </div>
-
-        <div class="space-y-3 text-xs">
-          <div>
-            <label class="block font-medium text-zinc-400 mb-1">Nome do Paciente</label>
-            <input type="text" x-model="form.name" placeholder="Ex: Seu Antônio" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block font-medium text-zinc-400 mb-1">Horário</label>
-            <select x-model="form.time" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500">
-              <template x-for="t in timeSlots" :key="t"><option :value="t" x-text="t"></option></template>
-            </select>
-          </div>
-          <div>
-            <label class="block font-medium text-zinc-400 mb-1">Dias da Semana (Repetir)</label>
-            <div class="grid grid-cols-5 gap-1">
-              <template x-for="day in days" :key="day.id">
-                <button type="button" @click="toggleFormDay(day.id)" :class="form.selectedDays.includes(day.id) ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-zinc-950 text-zinc-400 border-zinc-800'" class="py-1.5 rounded-xl border font-semibold">
-                  <span x-text="day.short"></span>
-                </button>
-              </template>
-            </div>
-          </div>
-          <div>
-            <label class="block font-medium text-zinc-400 mb-1">Prontuário / Observação Rápida</label>
-            <input type="text" x-model="form.note" placeholder="Ex: Dor lombar / Mensalidade dia 10" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-white focus:outline-none focus:border-emerald-500" />
-          </div>
-          <div>
-            <label class="block font-medium text-zinc-400 mb-1">Cor do Indicador</label>
-            <div class="flex flex-wrap gap-2">
-              <template x-for="c in palette" :key="c">
-                <button type="button" @click="form.color = c" :style="`background-color: ${c}`" :class="form.color === c ? 'ring-2 ring-white scale-110' : 'opacity-75'" class="w-6 h-6 rounded-full transition"></button>
-              </template>
-            </div>
-          </div>
-        </div>
-
-        <div class="pt-2 flex justify-end gap-2">
-          <button @click="showAddModal = false" class="px-3.5 py-2 rounded-xl bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
-          <button @click="saveAppointment()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Salvar</button>
-        </div>
+      <div class="space-y-1.5 pt-1 text-xs">
+        <button @click="startMoveMode()" class="w-full py-2 px-3 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-300 font-semibold">
+          Mover horário
+        </button>
+        <button @click="confirmAndDeleteSingle()" class="w-full py-2 px-3 rounded-xl bg-red-600/15 border border-red-500/30 text-red-400 font-semibold">
+          Remover agendamento deste dia
+        </button>
       </div>
     </div>
+  </div>
 
-    <!-- MODAL: GERENCIAR PACIENTE (Com Confirmação de Segurança) -->
-    <div x-show="showActionModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
-        <div class="flex justify-between items-start">
-          <div>
-            <span class="text-[11px] text-zinc-400" x-text="`${getDayName(selectedCell?.day)} às ${selectedCell?.time}`"></span>
-            <h3 class="text-base font-bold text-white mt-0.5" x-text="selectedSlotData?.name"></h3>
-          </div>
-          <button @click="showActionModal = false" class="text-zinc-400 hover:text-white text-lg">&times;</button>
-        </div>
-
-        <div class="space-y-1 text-xs">
-          <label class="block font-medium text-zinc-400">Prontuário / Notas da Sessão</label>
-          <textarea x-model="selectedSlotData.note" @input="updateNote()" placeholder="Anotações clínicas..." rows="2" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl p-2 text-white focus:outline-none focus:border-emerald-500 resize-none"></textarea>
-        </div>
-
-        <div class="space-y-2 pt-1 text-xs">
-          <button @click="startMoveMode()" class="w-full py-2.5 px-3 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-300 font-semibold">
-            Mover horário
-          </button>
-          <button @click="confirmAndDeleteSingle()" class="w-full py-2.5 px-3 rounded-xl bg-red-600/15 border border-red-500/30 text-red-400 font-semibold">
-            Remover agendamento deste dia
-          </button>
-        </div>
+  <!-- MODAL: NOVO HORÁRIO -->
+  <div x-show="showTimeModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div @click.away="showTimeModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-3 space-y-2.5">
+      <h3 class="text-xs font-bold text-white uppercase">Adicionar Horário</h3>
+      <input type="text" x-model="newTimeInput" placeholder="Ex: 11:00" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+      <div class="flex justify-end gap-2">
+        <button @click="showTimeModal = false" class="px-2.5 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
+        <button @click="addTimeSlot()" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-xs font-semibold text-white">Adicionar</button>
       </div>
     </div>
-
-    <!-- MODAL: NOVO HORÁRIO -->
-    <div x-show="showTimeModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-      <div @click.away="showTimeModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-4 shadow-2xl space-y-3">
-        <h3 class="text-sm font-bold text-white">Adicionar Novo Horário</h3>
-        <input type="text" x-model="newTimeInput" placeholder="Ex: 11:00" class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
-        <div class="flex justify-end gap-2">
-          <button @click="showTimeModal = false" class="px-3 py-1.5 rounded-xl bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
-          <button @click="addTimeSlot()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Adicionar</button>
-        </div>
-      </div>
-    </div>
-
   </div>
 
   <script>
@@ -362,9 +271,6 @@
 
     function agendaApp() {
       return {
-        authenticated: localStorage.getItem('fisio_auth') === 'true',
-        passwordInput: '',
-        authError: false,
         tab: 'grade',
         sessionPrice: localStorage.getItem('fisio_session_price') ? Number(localStorage.getItem('fisio_session_price')) : 70,
         days: [
@@ -387,25 +293,8 @@
         dragSource: null,
         form: { name: '', time: '07:00', selectedDays: [1], color: '#15803d', note: '' },
 
-        checkPassword() {
-          if (this.passwordInput === '54321') {
-            this.authenticated = true;
-            localStorage.setItem('fisio_auth', 'true');
-            this.authError = false;
-            this.passwordInput = '';
-            this.fetchData();
-          } else {
-            this.authError = true;
-          }
-        },
-
-        lockApp() {
-          this.authenticated = false;
-          localStorage.removeItem('fisio_auth');
-        },
-
         async init() {
-          if (this.authenticated) await this.fetchData();
+          await this.fetchData();
         },
 
         async fetchData() {
@@ -541,9 +430,8 @@
           this.showActionModal = false;
         },
 
-        // Confirmação de segurança contra exclusão acidental
         async confirmAndDeleteSingle() {
-          if (confirm(`Tem certeza que deseja remover o agendamento de ${this.selectedSlotData.name}?`)) {
+          if (confirm(`Remover agendamento de ${this.selectedSlotData.name}?`)) {
             const d = this.selectedCell.day, t = this.selectedCell.time;
             delete this.schedule[`${d}-${t}`];
             await supabaseClient.from('appointments').delete().match({ day_of_week: d, slot_time: t });
@@ -564,7 +452,7 @@
         },
 
         async removeTimeSlot(time) {
-          if (confirm(`Atenção: Deseja remover permanentemente o horário ${time} da grade?`)) {
+          if (confirm(`Remover horário ${time}?`)) {
             this.timeSlots = this.timeSlots.filter(t => t !== time);
             Object.keys(this.schedule).forEach(k => { if (k.endsWith(`-${time}`)) delete this.schedule[k]; });
             await supabaseClient.from('time_slots').delete().eq('slot_time', time);
