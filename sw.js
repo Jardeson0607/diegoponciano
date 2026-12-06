@@ -1,8 +1,9 @@
-const CACHE_NAME = 'fisio-agenda-v1';
+const CACHE_NAME = 'fisio-agenda-v2';
 const ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './logo.png'
 ];
 
 self.addEventListener('install', event => {
