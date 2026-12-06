@@ -4,8 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#09090b" />
-  <title>FisioAgenda Pro — Inteligência & Gestão</title>
+  <title>Diego Ponciano — FisioAgenda Pro</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="./logo.png" />
+  <link rel="apple-touch-icon" href="./logo.png" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -22,33 +24,31 @@
 </head>
 <body class="min-h-screen flex flex-col font-sans antialiased" x-data="agendaApp()" x-init="init()">
 
-  <!-- Header Superior com Abas de Navegação -->
-  <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
+  <!-- Header Superior -->
+  <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800/80 px-3 sm:px-4 py-3">
     <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-sm">
-          F
-        </div>
+        <img src="./logo.png" alt="Logo Diego Ponciano" class="w-9 h-9 rounded-xl object-cover border border-zinc-800 shadow-md" />
         <div>
-          <h1 class="text-sm font-bold tracking-tight text-white leading-none">FisioAgenda Pro</h1>
-          <p class="text-[10px] text-zinc-400 mt-0.5">Painel Clínico Inteligente</p>
+          <h1 class="text-sm font-bold tracking-tight text-white leading-none">Diego Ponciano</h1>
+          <p class="text-[10px] text-zinc-400 mt-0.5">Fisioterapia & Envelhecimento Ativo</p>
         </div>
       </div>
 
-      <!-- Abas (Grade / Dashboard Revolucionário) -->
-      <div class="flex items-center bg-zinc-900 p-1 rounded-lg border border-zinc-800">
+      <!-- Abas de Navegação -->
+      <div class="flex items-center bg-zinc-900 p-1 rounded-xl border border-zinc-800">
         <button 
           @click="tab = 'grade'" 
           :class="tab === 'grade' ? 'bg-zinc-800 text-white shadow' : 'text-zinc-400 hover:text-zinc-200'"
-          class="px-3 py-1.5 rounded-md text-xs font-medium transition">
+          class="px-3 py-1.5 rounded-lg text-xs font-medium transition">
           Grade Semanal
         </button>
         <button 
           @click="tab = 'dashboard'" 
           :class="tab === 'dashboard' ? 'bg-zinc-800 text-emerald-400 shadow' : 'text-zinc-400 hover:text-zinc-200'"
-          class="px-3 py-1.5 rounded-md text-xs font-medium transition flex items-center gap-1.5">
+          class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          Dashboard Analítico
+          Dashboard
         </button>
       </div>
 
@@ -56,19 +56,19 @@
       <div class="flex items-center gap-2">
         <button 
           @click="openNewTimeModal()" 
-          class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition">
+          class="px-2.5 py-1.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition">
           + Horário
         </button>
         <button 
           @click="openAddModal()" 
-          class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/40 transition">
+          class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/40 transition">
           + Paciente
         </button>
       </div>
     </div>
 
-    <!-- Banner de Movimentação -->
-    <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5 flex items-center justify-between">
+    <!-- Alerta de Movimentação -->
+    <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-2 bg-amber-500/10 border border-amber-500/30 rounded-xl px-3 py-1.5 flex items-center justify-between">
       <span class="text-xs text-amber-300">
         Movendo <strong class="text-white" x-text="movingSlot?.name"></strong> — toque em qualquer horário para realocar.
       </span>
@@ -76,18 +76,18 @@
     </div>
   </header>
 
-  <!-- CONTEÚDO 1: GRADE SEMANAL -->
-  <main x-show="tab === 'grade'" class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4">
-    <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl overflow-hidden shadow-2xl">
+  <!-- GRADE SEMANAL -->
+  <main x-show="tab === 'grade'" class="flex-1 max-w-6xl w-full mx-auto p-2 sm:p-4">
+    <div class="bg-zinc-950 border border-zinc-800/80 rounded-2xl overflow-hidden shadow-2xl">
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-left min-w-[640px]">
           <thead>
             <tr class="bg-zinc-900/60 border-b border-zinc-800">
-              <th class="w-20 py-2.5 px-2 text-center text-xs font-semibold text-zinc-400 uppercase tracking-wider border-r border-zinc-800">
+              <th class="w-20 py-3 px-2 text-center text-xs font-semibold text-zinc-400 uppercase tracking-wider border-r border-zinc-800">
                 Horário
               </th>
               <template x-for="day in days" :key="day.id">
-                <th class="py-2.5 px-2 text-center text-xs font-semibold text-zinc-300 uppercase tracking-wider border-r border-zinc-800 last:border-r-0">
+                <th class="py-3 px-2 text-center text-xs font-semibold text-zinc-300 uppercase tracking-wider border-r border-zinc-800 last:border-r-0">
                   <span x-text="day.name"></span>
                 </th>
               </template>
@@ -96,7 +96,7 @@
           <tbody class="divide-y divide-zinc-800/60">
             <template x-for="time in timeSlots" :key="time">
               <tr class="hover:bg-zinc-900/20 transition-colors">
-                <td class="py-2 px-2 text-center border-r border-zinc-800 bg-zinc-900/30 relative group">
+                <td class="py-2.5 px-2 text-center border-r border-zinc-800 bg-zinc-900/30 relative group">
                   <span class="text-xs font-mono font-medium text-zinc-400" x-text="time"></span>
                   <button 
                     @click="removeTimeSlot(time)" 
@@ -111,20 +111,20 @@
                     @dragover.prevent
                     @drop="handleDrop(day.id, time)"
                     :class="movingSlot ? 'cursor-pointer ring-1 ring-inset ring-amber-500/30 hover:bg-amber-500/10' : 'cursor-pointer hover:bg-zinc-900/50'"
-                    class="p-1.5 border-r border-zinc-800/60 last:border-r-0 h-14 align-middle transition">
+                    class="p-1.5 border-r border-zinc-800/60 last:border-r-0 h-16 align-middle transition">
                     
                     <template x-if="getSlot(day.id, time)">
                       <div 
                         draggable="true"
                         @dragstart="handleDragStart(day.id, time)"
                         :style="`background-color: ${getSlot(day.id, time).color};`"
-                        class="w-full h-full min-h-[42px] rounded-lg px-2 py-1 flex flex-col justify-center items-center text-center shadow-md border border-white/10 select-none transition transform active:scale-95">
+                        class="w-full h-full min-h-[46px] rounded-xl px-2.5 py-1.5 flex flex-col justify-center items-center text-center shadow-md border border-white/15 select-none transition transform active:scale-95">
                         <span class="text-xs font-bold text-white leading-tight line-clamp-2 drop-shadow-sm" x-text="getSlot(day.id, time).name"></span>
                       </div>
                     </template>
 
                     <template x-if="!getSlot(day.id, time)">
-                      <div class="w-full h-full min-h-[42px] rounded-lg border border-dashed border-zinc-800/40 flex items-center justify-center opacity-0 hover:opacity-100 transition">
+                      <div class="w-full h-full min-h-[46px] rounded-xl border border-dashed border-zinc-800/40 flex items-center justify-center opacity-0 hover:opacity-100 transition">
                         <span class="text-[10px] text-zinc-600">+</span>
                       </div>
                     </template>
@@ -136,37 +136,30 @@
         </table>
       </div>
     </div>
-    <div class="mt-2.5 text-[11px] text-zinc-500 px-1">
-      Toque em um horário livre para adicionar ou em cima de um paciente para mover/remover.
+    <div class="mt-3 text-[11px] text-zinc-500 px-1">
+      💡 Toque em um horário livre para agendar ou em cima de um paciente para mover/remover.
     </div>
   </main>
 
-  <!-- CONTEÚDO 2: DASHBOARD ANALÍTICO REVOLUCIONÁRIO -->
-  <main x-show="tab === 'dashboard'" x-cloak class="flex-1 max-w-6xl w-full mx-auto p-4 space-y-5">
+  <!-- DASHBOARD ANALÍTICO REVOLUCIONÁRIO -->
+  <main x-show="tab === 'dashboard'" x-cloak class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4 space-y-4">
     
     <!-- Cards de Métricas Principais -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-      <!-- Atendimentos Semanais -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       <div class="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
         <div class="absolute top-0 right-0 p-4 opacity-10 text-emerald-400 text-4xl font-black">📅</div>
         <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Sessões na Semana</p>
         <p class="text-3xl font-black text-white mt-1" x-text="totalWeeklySessions()"></p>
-        <div class="mt-2 flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
-          <span>⚡ Horários ativos na grade</span>
-        </div>
+        <div class="mt-2 text-[11px] text-emerald-400 font-medium">⚡ Horários ativos na grade</div>
       </div>
 
-      <!-- Previsão Mensal -->
       <div class="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
         <div class="absolute top-0 right-0 p-4 opacity-10 text-blue-400 text-4xl font-black">📈</div>
         <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Sessões no Mês (Est.)</p>
         <p class="text-3xl font-black text-white mt-1" x-text="totalWeeklySessions() * 4"></p>
-        <div class="mt-2 flex items-center gap-1.5 text-[11px] text-blue-400 font-medium">
-          <span>📊 Base de 4 semanas completas</span>
-        </div>
+        <div class="mt-2 text-[11px] text-blue-400 font-medium">📊 Base de 4 semanas</div>
       </div>
 
-      <!-- Taxa de Ocupação -->
       <div class="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
         <div class="absolute top-0 right-0 p-4 opacity-10 text-amber-400 text-4xl font-black">🎯</div>
         <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Taxa de Ocupação</p>
@@ -176,72 +169,61 @@
         </div>
       </div>
 
-      <!-- Estimativa de Faturamento Mensal -->
       <div class="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
         <div class="absolute top-0 right-0 p-4 opacity-10 text-purple-400 text-4xl font-black">💰</div>
         <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Faturamento Estimado</p>
         <p class="text-3xl font-black text-emerald-400 mt-1" x-text="estimatedRevenue()"></p>
-        <div class="mt-2 flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
-          <span>Baseado em R$ 70 / sessão</span>
-        </div>
+        <div class="mt-2 text-[11px] text-zinc-400 font-medium">Base R$ 70 / sessão</div>
       </div>
     </div>
 
-    <!-- Seção Inferior: Ranking de Pacientes & Distribuição -->
+    <!-- Ranking de Pacientes & Resumo -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-      
-      <!-- Ranking de Frequência dos Pacientes -->
-      <div class="lg:col-span-2 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 shadow-xl">
+      <div class="lg:col-span-2 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
         <div class="flex items-center justify-between mb-4">
           <h2 class="text-sm font-bold text-white flex items-center gap-2">
             <span>🏆</span> Frequência Semanal por Paciente
           </h2>
-          <span class="text-xs text-zinc-400 font-medium" x-text="patientSummary().length + ' pacientes ativos'"></span>
+          <span class="text-xs text-zinc-400 font-medium" x-text="patientSummary().length + ' pacientes'"></span>
         </div>
 
-        <div class="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
+        <div class="space-y-2.5 max-h-[300px] overflow-y-auto pr-1">
           <template x-for="item in patientSummary()" :key="item.name">
-            <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800/80 px-3.5 py-2.5 rounded-xl transition hover:border-zinc-700">
+            <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800/80 px-3.5 py-2.5 rounded-xl">
               <div class="flex items-center gap-3">
                 <span class="w-3.5 h-3.5 rounded-full shadow-sm" :style="`background-color: ${item.color}`"></span>
-                <div>
-                  <p class="text-xs font-bold text-white" x-text="item.name"></p>
-                  <p class="text-[10px] text-zinc-400">Atendimentos regulares</p>
-                </div>
+                <span class="text-xs font-bold text-white" x-text="item.name"></span>
               </div>
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-zinc-800/80 text-emerald-400 border border-zinc-700/50" x-text="item.count + 'x por semana'"></span>
-              </div>
+              <span class="text-xs font-bold px-2.5 py-1 rounded-lg bg-zinc-800/80 text-emerald-400" x-text="item.count + 'x por semana'"></span>
             </div>
           </template>
           <div x-show="patientSummary().length === 0" class="text-center py-10 text-xs text-zinc-500">
-            Nenhum paciente cadastrado na grade no momento.
+            Nenhum paciente cadastrado na grade.
           </div>
         </div>
       </div>
 
-      <!-- Resumo Operacional Rápido -->
-      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-5 shadow-xl flex flex-col justify-between">
+      <div class="bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl flex flex-col justify-between">
         <div>
           <h2 class="text-sm font-bold text-white flex items-center gap-2 mb-3">
-            <span>💡</span> Resumo Operacional
+            <span>💡</span> Resumo Clínico
           </h2>
           <div class="space-y-3 text-xs text-zinc-300">
             <div class="flex justify-between pb-2 border-b border-zinc-800">
               <span class="text-zinc-400">Dias Ativos:</span>
-              <span class="font-semibold text-white">Segunda a Sexta (5 dias)</span>
+              <span class="font-semibold text-white">Segunda a Sexta</span>
             </div>
             <div class="flex justify-between pb-2 border-b border-zinc-800">
-              <span class="text-zinc-400">Blocos por Dia:</span>
-              <span class="font-semibold text-white" x-text="timeSlots.length + ' horários'"></span>
+              <span class="text-zinc-400">Horários por Dia:</span>
+              <span class="font-semibold text-white" x-text="timeSlots.length"></span>
             </div>
             <div class="flex justify-between pb-2 border-b border-zinc-800">
               <span class="text-zinc-400">Capacidade Máxima:</span>
               <span class="font-semibold text-white" x-text="timeSlots.length * 5 + ' sessões/sem'"></span>
             </div>
             <div class="flex justify-between">
-              <span class="text-zinc-400">Status da Base:</span>
-              <span class="font-semibold text-emerald-400 flex items-center gap-1">Sincronizado ☁️</span>
+              <span class="text-zinc-400">Sincronização:</span>
+              <span class="font-semibold text-emerald-400">Supabase Cloud ☁️</span>
             </div>
           </div>
         </div>
@@ -252,7 +234,6 @@
           </button>
         </div>
       </div>
-
     </div>
   </main>
 
@@ -271,12 +252,12 @@
             type="text" 
             x-model="form.name" 
             placeholder="Ex: Seu Antônio"
-            class="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
         </div>
 
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1">Horário</label>
-          <select x-model="form.time" class="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+          <select x-model="form.time" class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
             <template x-for="t in timeSlots" :key="t">
               <option :value="t" x-text="t"></option>
             </template>
@@ -291,7 +272,7 @@
                 type="button"
                 @click="toggleFormDay(day.id)"
                 :class="form.selectedDays.includes(day.id) ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-zinc-950 text-zinc-400 border-zinc-800'"
-                class="py-1.5 rounded-lg border text-[11px] font-semibold transition">
+                class="py-1.5 rounded-xl border text-[11px] font-semibold transition">
                 <span x-text="day.short"></span>
               </button>
             </template>
@@ -315,8 +296,8 @@
       </div>
 
       <div class="pt-2 flex justify-end gap-2">
-        <button @click="showAddModal = false" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
-        <button @click="saveAppointment()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white">Salvar</button>
+        <button @click="showAddModal = false" class="px-3.5 py-2 rounded-xl bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
+        <button @click="saveAppointment()" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Salvar</button>
       </div>
     </div>
   </div>
@@ -329,29 +310,29 @@
         <h3 class="text-base font-bold text-white mt-0.5" x-text="selectedSlotData?.name"></h3>
       </div>
 
-      <div class="space-y-1.5">
+      <div class="space-y-2">
         <button 
           @click="startMoveMode()" 
-          class="w-full py-2 px-3 rounded-lg bg-amber-600/20 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-2">
+          class="w-full py-2.5 px-3 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-300 text-xs font-semibold">
           Mover horário
         </button>
         <button 
           @click="deleteSingleSlot()" 
-          class="w-full py-2 px-3 rounded-lg bg-red-600/15 border border-red-500/30 text-red-400 text-xs font-semibold">
+          class="w-full py-2.5 px-3 rounded-xl bg-red-600/15 border border-red-500/30 text-red-400 text-xs font-semibold">
           Remover este dia
         </button>
         <button 
           @click="deleteAllPatientSlots()" 
-          class="w-full py-1.5 px-3 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-400 text-[11px]">
-          Remover paciente de todos os dias
+          class="w-full py-2 px-3 rounded-xl bg-zinc-950 border border-zinc-800 text-zinc-400 text-xs">
+          Remover de todos os dias
         </button>
       </div>
 
-      <button @click="showActionModal = false" class="w-full py-1.5 text-xs text-zinc-500">Fechar</button>
+      <button @click="showActionModal = false" class="w-full py-2 text-xs text-zinc-500">Fechar</button>
     </div>
   </div>
 
-  <!-- MODAL: NOVO HORÁRIO NA LINHA -->
+  <!-- MODAL: NOVO HORÁRIO -->
   <div x-show="showTimeModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div @click.away="showTimeModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-4 shadow-2xl space-y-3">
       <h3 class="text-sm font-bold text-white">Adicionar Novo Horário</h3>
@@ -360,11 +341,11 @@
           type="text" 
           x-model="newTimeInput" 
           placeholder="Ex: 11:00"
-          class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+          class="w-full bg-zinc-950 border border-zinc-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
       </div>
       <div class="flex justify-end gap-2">
-        <button @click="showTimeModal = false" class="px-3 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
-        <button @click="addTimeSlot()" class="px-3 py-1 rounded-lg bg-emerald-600 text-xs font-semibold text-white">Adicionar</button>
+        <button @click="showTimeModal = false" class="px-3 py-1.5 rounded-xl bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
+        <button @click="addTimeSlot()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-xs font-semibold text-white">Adicionar</button>
       </div>
     </div>
   </div>
@@ -538,28 +519,20 @@
           }
         },
 
-        totalWeeklySessions() {
-          return Object.keys(this.schedule).length;
-        },
-
+        totalWeeklySessions() { return Object.keys(this.schedule).length; },
         occupancyRate() {
           const totalSlots = this.timeSlots.length * 5;
           if (totalSlots === 0) return 0;
           return Math.round((this.totalWeeklySessions() / totalSlots) * 100);
         },
-
         estimatedRevenue() {
           const monthlySessions = this.totalWeeklySessions() * 4;
-          const total = monthlySessions * 70; // R$ 70 por sessão média
-          return total.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          return (monthlySessions * 70).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         },
-
         patientSummary() {
           const map = {};
           Object.values(this.schedule).forEach(slot => {
-            if (!map[slot.name]) {
-              map[slot.name] = { name: slot.name, color: slot.color, count: 0 };
-            }
+            if (!map[slot.name]) { map[slot.name] = { name: slot.name, color: slot.color, count: 0 }; }
             map[slot.name].count++;
           });
           return Object.values(map).sort((a, b) => b.count - a.count);
