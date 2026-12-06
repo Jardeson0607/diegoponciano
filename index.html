@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <meta name="theme-color" content="#09090b" />
-  <title>FisioAgenda Pro — Gestão de Horários</title>
+  <title>Agenda Fisioterapia</title>
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
-  <!-- Supabase JS Client -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body {
@@ -16,124 +15,102 @@
       color: #f4f4f5;
       -webkit-tap-highlight-color: transparent;
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: #09090b; }
     ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
-    ::-webkit-scrollbar-thumb:hover { background: #3f3f46; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-emerald-500/30" x-data="agendaApp()" x-init="init()">
+<body class="min-h-screen flex flex-col font-sans antialiased" x-data="agendaApp()" x-init="init()">
 
-  <!-- Header Superior -->
-  <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800 px-4 py-3">
-    <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-3">
+  <!-- Header Limpo -->
+  <header class="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur border-b border-zinc-800/80 px-4 py-3">
+    <div class="max-w-6xl mx-auto flex items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-lg bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400 font-bold text-lg">
+        <div class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 flex items-center justify-center text-emerald-400 font-bold text-sm">
           F
         </div>
-        <div>
-          <h1 class="text-base font-bold tracking-tight text-white leading-none">FisioAgenda</h1>
-          <p class="text-xs text-zinc-400 mt-0.5" x-text="syncStatus"></p>
-        </div>
+        <h1 class="text-sm font-bold tracking-tight text-white">Agenda Fisioterapia</h1>
       </div>
 
-      <!-- Abas de Navegação -->
-      <div class="flex items-center bg-zinc-900 p-1 rounded-lg border border-zinc-800">
-        <button 
-          @click="tab = 'grade'" 
-          :class="tab === 'grade' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'"
-          class="px-3 py-1.5 rounded-md text-xs font-medium transition">
-          Grade Semanal
-        </button>
-        <button 
-          @click="tab = 'metricas'" 
-          :class="tab === 'metricas' ? 'bg-zinc-800 text-white shadow-sm' : 'text-zinc-400 hover:text-zinc-200'"
-          class="px-3 py-1.5 rounded-md text-xs font-medium transition">
-          Atendimentos
-        </button>
-      </div>
-
-      <!-- Botões de Ação -->
+      <!-- Ações Principais -->
       <div class="flex items-center gap-2">
         <button 
           @click="openNewTimeModal()" 
-          class="px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-xs font-medium text-zinc-200 transition">
+          class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 text-xs font-medium text-zinc-300 transition">
           + Horário
         </button>
         <button 
           @click="openAddModal()" 
-          class="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/50 transition">
+          class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-lg shadow-emerald-950/40 transition">
           + Paciente
         </button>
       </div>
     </div>
 
-    <!-- Banner de Modo Movimentação -->
-    <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 flex items-center justify-between">
-      <div class="text-xs text-amber-300">
-        Movendo <strong class="text-white" x-text="movingSlot?.name"></strong> — toque em qualquer horário vazio ou ocupado para trocar.
-      </div>
-      <button @click="movingSlot = null" class="text-xs font-semibold text-amber-400 hover:text-amber-200 underline ml-3">
-        Cancelar
-      </button>
+    <!-- Alerta de Movimentação -->
+    <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-2 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-1.5 flex items-center justify-between">
+      <span class="text-xs text-amber-300">
+        Movendo <strong class="text-white" x-text="movingSlot?.name"></strong> — toque em qualquer horário para realocar.
+      </span>
+      <button @click="movingSlot = null" class="text-xs font-semibold text-amber-400 underline ml-2">Cancelar</button>
     </div>
   </header>
 
-  <!-- CONTEÚDO 1: GRADE SEMANAL MATRICIAL -->
-  <main x-show="tab === 'grade'" class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4">
-    <div class="bg-zinc-950 border border-zinc-800 rounded-xl overflow-hidden shadow-2xl">
+  <!-- GRADE PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4">
+    <div class="bg-zinc-950 border border-zinc-800/80 rounded-xl overflow-hidden shadow-2xl">
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-left min-w-[640px]">
           <thead>
-            <tr class="bg-zinc-900/90 border-b border-zinc-800">
-              <th class="w-20 py-3 px-2 text-center text-xs font-semibold text-zinc-400 uppercase tracking-wider border-r border-zinc-800">
+            <tr class="bg-zinc-900/60 border-b border-zinc-800">
+              <th class="w-20 py-2.5 px-2 text-center text-xs font-semibold text-zinc-400 uppercase tracking-wider border-r border-zinc-800">
                 Horário
               </th>
               <template x-for="day in days" :key="day.id">
-                <th class="py-3 px-2 text-center text-xs font-semibold text-zinc-200 uppercase tracking-wider border-r border-zinc-800 last:border-r-0">
+                <th class="py-2.5 px-2 text-center text-xs font-semibold text-zinc-300 uppercase tracking-wider border-r border-zinc-800 last:border-r-0">
                   <span x-text="day.name"></span>
                 </th>
               </template>
             </tr>
           </thead>
-          <tbody class="divide-y divide-zinc-800/80">
+          <tbody class="divide-y divide-zinc-800/60">
             <template x-for="time in timeSlots" :key="time">
-              <tr class="hover:bg-zinc-900/30 transition-colors">
-                <!-- Coluna Horário -->
-                <td class="py-2 px-2 text-center border-r border-zinc-800 bg-zinc-900/40 relative group">
-                  <span class="text-xs font-mono font-bold text-zinc-300" x-text="time"></span>
+              <tr class="hover:bg-zinc-900/20 transition-colors">
+                <!-- Horário -->
+                <td class="py-2 px-2 text-center border-r border-zinc-800 bg-zinc-900/30 relative group">
+                  <span class="text-xs font-mono font-medium text-zinc-400" x-text="time"></span>
                   <button 
                     @click="removeTimeSlot(time)" 
-                    title="Remover linha de horário"
+                    title="Remover horário"
                     class="hidden group-hover:flex absolute -top-1 -right-1 w-4 h-4 bg-red-600 text-white rounded-full items-center justify-center text-[10px]">
                     ×
                   </button>
                 </td>
 
-                <!-- Células dos Dias -->
+                <!-- Células -->
                 <template x-for="day in days" :key="day.id">
                   <td 
                     @click="handleCellClick(day.id, time)"
                     @dragover.prevent
                     @drop="handleDrop(day.id, time)"
-                    :class="movingSlot ? 'cursor-pointer ring-1 ring-inset ring-amber-500/30 hover:bg-amber-500/10' : 'cursor-pointer hover:bg-zinc-900'"
-                    class="p-1.5 border-r border-zinc-800/80 last:border-r-0 h-14 align-middle transition">
+                    :class="movingSlot ? 'cursor-pointer ring-1 ring-inset ring-amber-500/30 hover:bg-amber-500/10' : 'cursor-pointer hover:bg-zinc-900/50'"
+                    class="p-1.5 border-r border-zinc-800/60 last:border-r-0 h-14 align-middle transition">
                     
-                    <!-- Slot Preenchido -->
+                    <!-- Preenchido -->
                     <template x-if="getSlot(day.id, time)">
                       <div 
                         draggable="true"
                         @dragstart="handleDragStart(day.id, time)"
                         :style="`background-color: ${getSlot(day.id, time).color};`"
-                        class="w-full h-full min-h-[42px] rounded-lg px-2 py-1.5 flex flex-col justify-center items-center text-center shadow-md border border-white/15 select-none transition transform active:scale-95">
-                        <span class="text-xs font-bold text-white leading-tight drop-shadow-sm line-clamp-2" x-text="getSlot(day.id, time).name"></span>
+                        class="w-full h-full min-h-[42px] rounded-lg px-2 py-1 flex flex-col justify-center items-center text-center shadow-md border border-white/10 select-none transition transform active:scale-95">
+                        <span class="text-xs font-bold text-white leading-tight line-clamp-2 drop-shadow-sm" x-text="getSlot(day.id, time).name"></span>
                       </div>
                     </template>
 
-                    <!-- Slot Vazio -->
+                    <!-- Vazio -->
                     <template x-if="!getSlot(day.id, time)">
-                      <div class="w-full h-full min-h-[42px] rounded-lg border border-dashed border-zinc-800/70 flex items-center justify-center opacity-0 hover:opacity-100 transition">
-                        <span class="text-[11px] text-zinc-500">+ Adicionar</span>
+                      <div class="w-full h-full min-h-[42px] rounded-lg border border-dashed border-zinc-800/40 flex items-center justify-center opacity-0 hover:opacity-100 transition">
+                        <span class="text-[10px] text-zinc-600">+</span>
                       </div>
                     </template>
 
@@ -145,57 +122,17 @@
         </table>
       </div>
     </div>
-
-    <div class="mt-3 flex flex-wrap items-center justify-between text-xs text-zinc-500 gap-2">
-      <span>Dica: Toque em um horário vazio para agendar ou em um paciente para mover/editar.</span>
-      <button @click="loadInitialDemoData()" class="text-zinc-500 hover:text-zinc-300 underline">Popular dados iniciais</button>
-    </div>
-  </main>
-
-  <!-- CONTEÚDO 2: DASHBOARD DE ATENDIMENTOS -->
-  <main x-show="tab === 'metricas'" x-cloak class="flex-1 max-w-4xl w-full mx-auto p-4 space-y-5">
-    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-        <p class="text-xs text-zinc-400 uppercase font-semibold">Sessões na Semana</p>
-        <p class="text-3xl font-bold text-white mt-1" x-text="totalWeeklySessions()"></p>
-        <p class="text-xs text-emerald-400 mt-1">Horários ativos na grade</p>
-      </div>
-      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-        <p class="text-xs text-zinc-400 uppercase font-semibold">Previsão no Mês</p>
-        <p class="text-3xl font-bold text-white mt-1" x-text="totalWeeklySessions() * 4"></p>
-        <p class="text-xs text-zinc-400 mt-1">Baseado em 4 semanas</p>
-      </div>
-      <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-        <p class="text-xs text-zinc-400 uppercase font-semibold">Previsão no Ano</p>
-        <p class="text-3xl font-bold text-white mt-1" x-text="totalWeeklySessions() * 48"></p>
-        <p class="text-xs text-zinc-400 mt-1">Estimativa anual</p>
-      </div>
-    </div>
-
-    <!-- Resumo por Paciente -->
-    <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
-      <h2 class="text-sm font-bold text-white mb-3">Frequência Semanal por Paciente</h2>
-      <div class="space-y-2">
-        <template x-for="item in patientSummary()" :key="item.name">
-          <div class="flex items-center justify-between bg-zinc-950 border border-zinc-800/80 px-3 py-2.5 rounded-lg">
-            <div class="flex items-center gap-2.5">
-              <span class="w-3.5 h-3.5 rounded-full" :style="`background-color: ${item.color}`"></span>
-              <span class="text-sm font-medium text-zinc-200" x-text="item.name"></span>
-            </div>
-            <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-zinc-800 text-zinc-300" x-text="`${item.count}x por semana`"></span>
-          </div>
-        </template>
-        <p x-show="patientSummary().length === 0" class="text-xs text-zinc-500">Nenhum paciente agendado na grade ainda.</p>
-      </div>
+    <div class="mt-2.5 text-[11px] text-zinc-500 px-1">
+      Toque em um horário livre para adicionar ou em cima de um paciente para mover/remover.
     </div>
   </main>
 
   <!-- MODAL: ADICIONAR PACIENTE -->
   <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div @click.away="showAddModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
+    <div @click.away="showAddModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-bold text-white">Agendar Paciente</h3>
-        <button @click="showAddModal = false" class="text-zinc-400 hover:text-white text-xl leading-none">&times;</button>
+        <h3 class="text-sm font-bold text-white">Novo Agendamento</h3>
+        <button @click="showAddModal = false" class="text-zinc-400 hover:text-white text-lg">&times;</button>
       </div>
 
       <div class="space-y-3">
@@ -205,12 +142,12 @@
             type="text" 
             x-model="form.name" 
             placeholder="Ex: Seu Antônio"
-            class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+            class="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
         </div>
 
         <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1">Horário</label>
-          <select x-model="form.time" class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500">
+          <select x-model="form.time" class="w-full bg-zinc-950 border border-zinc-700/80 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
             <template x-for="t in timeSlots" :key="t">
               <option :value="t" x-text="t"></option>
             </template>
@@ -218,14 +155,14 @@
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Dias da Semana (selecione 1, 2 ou 3x)</label>
-          <div class="grid grid-cols-5 gap-1.5">
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Dias da Semana (Repetir)</label>
+          <div class="grid grid-cols-5 gap-1">
             <template x-for="day in days" :key="day.id">
               <button 
                 type="button"
                 @click="toggleFormDay(day.id)"
-                :class="form.selectedDays.includes(day.id) ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:border-zinc-700'"
-                class="py-2 rounded-lg border text-xs font-semibold transition">
+                :class="form.selectedDays.includes(day.id) ? 'bg-emerald-600 text-white border-emerald-500' : 'bg-zinc-950 text-zinc-400 border-zinc-800'"
+                class="py-1.5 rounded-lg border text-[11px] font-semibold transition">
                 <span x-text="day.short"></span>
               </button>
             </template>
@@ -233,15 +170,15 @@
         </div>
 
         <div>
-          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Cor do Cartão na Grade</label>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Cor do Cartão</label>
           <div class="flex flex-wrap gap-2">
             <template x-for="c in palette" :key="c">
               <button 
                 type="button"
                 @click="form.color = c"
                 :style="`background-color: ${c}`"
-                :class="form.color === c ? 'ring-2 ring-white scale-110' : 'opacity-75 hover:opacity-100'"
-                class="w-7 h-7 rounded-full transition">
+                :class="form.color === c ? 'ring-2 ring-white scale-110' : 'opacity-75'"
+                class="w-6 h-6 rounded-full transition">
               </button>
             </template>
           </div>
@@ -249,83 +186,67 @@
       </div>
 
       <div class="pt-2 flex justify-end gap-2">
-        <button @click="showAddModal = false" class="px-4 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-300">
-          Cancelar
-        </button>
-        <button @click="saveAppointment()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white">
-          Salvar na Grade
-        </button>
+        <button @click="showAddModal = false" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
+        <button @click="saveAppointment()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white">Salvar</button>
       </div>
     </div>
   </div>
 
-  <!-- MODAL: AÇÕES DO PACIENTE SELECIONADO -->
+  <!-- MODAL: AÇÕES DO PACIENTE -->
   <div x-show="showActionModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
+    <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-5 shadow-2xl space-y-3">
       <div>
-        <span class="text-xs text-zinc-400" x-text="`${getDayName(selectedCell?.day)} às ${selectedCell?.time}`"></span>
-        <h3 class="text-lg font-bold text-white mt-0.5" x-text="selectedSlotData?.name"></h3>
+        <span class="text-[11px] text-zinc-400" x-text="`${getDayName(selectedCell?.day)} às ${selectedCell?.time}`"></span>
+        <h3 class="text-base font-bold text-white mt-0.5" x-text="selectedSlotData?.name"></h3>
       </div>
 
-      <div class="space-y-2">
+      <div class="space-y-1.5">
         <button 
           @click="startMoveMode()" 
-          class="w-full py-2.5 px-3 rounded-lg bg-amber-600/20 hover:bg-amber-600/30 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-2 transition">
-          Mover para outro horário / dia
+          class="w-full py-2 px-3 rounded-lg bg-amber-600/20 border border-amber-500/40 text-amber-300 text-xs font-semibold flex items-center justify-center gap-2">
+          Mover horário
         </button>
-
         <button 
           @click="deleteSingleSlot()" 
-          class="w-full py-2.5 px-3 rounded-lg bg-red-600/15 hover:bg-red-600/25 border border-red-500/30 text-red-400 text-xs font-semibold transition">
-          Remover apenas este horário
+          class="w-full py-2 px-3 rounded-lg bg-red-600/15 border border-red-500/30 text-red-400 text-xs font-semibold">
+          Remover este dia
         </button>
-
         <button 
           @click="deleteAllPatientSlots()" 
-          class="w-full py-2 px-3 rounded-lg bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-zinc-400 text-xs transition">
+          class="w-full py-1.5 px-3 rounded-lg bg-zinc-950 border border-zinc-800 text-zinc-400 text-[11px]">
           Remover paciente de todos os dias
         </button>
       </div>
 
-      <button @click="showActionModal = false" class="w-full py-2 text-xs text-zinc-500 hover:text-zinc-300">
-        Fechar
-      </button>
+      <button @click="showActionModal = false" class="w-full py-1.5 text-xs text-zinc-500">Fechar</button>
     </div>
   </div>
 
-  <!-- MODAL: NOVO HORÁRIO NA GRADE -->
+  <!-- MODAL: NOVO HORÁRIO NA LINHA -->
   <div x-show="showTimeModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div @click.away="showTimeModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-5 shadow-2xl space-y-4">
-      <h3 class="text-base font-bold text-white">Adicionar Horário</h3>
+    <div @click.away="showTimeModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-4 shadow-2xl space-y-3">
+      <h3 class="text-sm font-bold text-white">Adicionar Novo Horário</h3>
       <div>
-        <label class="block text-xs text-zinc-400 mb-1">Horário (Ex: 14:00 ou 17:10)</label>
         <input 
           type="text" 
           x-model="newTimeInput" 
-          placeholder="00:00"
-          class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          placeholder="Ex: 11:00"
+          class="w-full bg-zinc-950 border border-zinc-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
       </div>
       <div class="flex justify-end gap-2">
-        <button @click="showTimeModal = false" class="px-3 py-1.5 rounded-lg bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
-        <button @click="addTimeSlot()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-xs font-semibold text-white">Adicionar</button>
+        <button @click="showTimeModal = false" class="px-3 py-1 rounded-lg bg-zinc-800 text-xs text-zinc-300">Cancelar</button>
+        <button @click="addTimeSlot()" class="px-3 py-1 rounded-lg bg-emerald-600 text-xs font-semibold text-white">Adicionar</button>
       </div>
     </div>
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js').catch(() => {});
-    }
-
-    // Configuração Supabase
     const SUPABASE_URL = 'https://hmlbohdlopqchnqigqsn.supabase.co';
     const SUPABASE_KEY = 'sb_publishable_WXw0rAcrzk_Y5qatYY0clA_8WyFznPv';
     const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
     function agendaApp() {
       return {
-        tab: 'grade',
-        syncStatus: 'Conectando ao Supabase...',
         days: [
           { id: 1, name: 'Segunda', short: 'Seg' },
           { id: 2, name: 'Terça', short: 'Ter' },
@@ -334,10 +255,8 @@
           { id: 5, name: 'Sexta', short: 'Sex' }
         ],
         timeSlots: ['07:00', '07:45', '08:35', '09:30', '10:15', '14:00', '14:45', '15:35', '16:20', '17:10'],
-        schedule: {}, // Chave: "day-time", valor: { name, color }
-        palette: [
-          '#15803d', '#b45309', '#1d4ed8', '#6d28d9', '#be123c', '#0f766e', '#4338ca', '#3f3f46'
-        ],
+        schedule: {},
+        palette: ['#15803d', '#b45309', '#1d4ed8', '#6d28d9', '#be123c', '#0f766e', '#4338ca', '#3f3f46'],
         showAddModal: false,
         showActionModal: false,
         showTimeModal: false,
@@ -346,61 +265,26 @@
         selectedSlotData: null,
         movingSlot: null,
         dragSource: null,
-        form: {
-          name: '',
-          time: '07:00',
-          selectedDays: [1],
-          color: '#15803d'
-        },
+        form: { name: '', time: '07:00', selectedDays: [1], color: '#15803d' },
 
         async init() {
-          await this.fetchDataFromSupabase();
+          await this.fetchData();
         },
 
-        async fetchDataFromSupabase() {
-          try {
-            this.syncStatus = 'Sincronizando nuvem...';
-            
-            // Buscar horários
-            const { data: timesData, error: timesError } = await supabaseClient
-              .from('time_slots')
-              .select('slot_time')
-              .order('sort_order', { ascending: true });
-            
-            if (!timesError && timesData && timesData.length > 0) {
-              this.timeSlots = timesData.map(t => t.slot_time);
-            }
+        async fetchData() {
+          const { data: timesData } = await supabaseClient.from('time_slots').select('slot_time').order('sort_order', { ascending: true });
+          if (timesData && timesData.length > 0) this.timeSlots = timesData.map(t => t.slot_time);
 
-            // Buscar agendamentos
-            const { data: appData, error: appError } = await supabaseClient
-              .from('appointments')
-              .select('*');
-
-            if (!appError && appData) {
-              const newSched = {};
-              appData.forEach(item => {
-                newSched[`${item.day_of_week}-${item.slot_time}`] = {
-                  name: item.patient_name,
-                  color: item.card_color
-                };
-              });
-              this.schedule = newSched;
-            }
-            this.syncStatus = 'Conectado à nuvem ☁️';
-          } catch (e) {
-            console.error(e);
-            this.syncStatus = 'Erro de conexão';
+          const { data: appData } = await supabaseClient.from('appointments').select('*');
+          if (appData) {
+            const newSched = {};
+            appData.forEach(i => { newSched[`${i.day_of_week}-${i.slot_time}`] = { name: i.patient_name, color: i.card_color }; });
+            this.schedule = newSched;
           }
         },
 
-        getSlot(dayId, time) {
-          return this.schedule[`${dayId}-${time}`] || null;
-        },
-
-        getDayName(dayId) {
-          const d = this.days.find(item => item.id === dayId);
-          return d ? d.name : '';
-        },
+        getSlot(dayId, time) { return this.schedule[`${dayId}-${time}`] || null; },
+        getDayName(dayId) { const d = this.days.find(i => i.id === dayId); return d ? d.name : ''; },
 
         async handleCellClick(dayId, time) {
           if (this.movingSlot) {
@@ -408,39 +292,22 @@
             const sourceKey = `${this.movingSlot.fromDay}-${this.movingSlot.fromTime}`;
             const existingTarget = this.schedule[targetKey];
 
-            // Atualiza localmente
-            this.schedule[targetKey] = {
-              name: this.movingSlot.name,
-              color: this.movingSlot.color
-            };
+            this.schedule[targetKey] = { name: this.movingSlot.name, color: this.movingSlot.color };
             if (existingTarget && targetKey !== sourceKey) {
               this.schedule[sourceKey] = existingTarget;
             } else if (targetKey !== sourceKey) {
               delete this.schedule[sourceKey];
             }
 
-            // Salva no Supabase (upsert)
-            await supabaseClient.from('appointments').upsert({
-              day_of_week: dayId,
-              slot_time: time,
-              patient_name: this.movingSlot.name,
-              card_color: this.movingSlot.color
-            }, { onConflict: 'day_of_week,slot_time' });
+            await supabaseClient.from('appointments').upsert({ day_of_week: dayId, slot_time: time, patient_name: this.movingSlot.name, card_color: this.movingSlot.color }, { onConflict: 'day_of_week,slot_time' });
 
             if (targetKey !== sourceKey) {
               if (existingTarget) {
-                await supabaseClient.from('appointments').upsert({
-                  day_of_week: this.movingSlot.fromDay,
-                  slot_time: this.movingSlot.fromTime,
-                  patient_name: existingTarget.name,
-                  card_color: existingTarget.color
-                }, { onConflict: 'day_of_week,slot_time' });
+                await supabaseClient.from('appointments').upsert({ day_of_week: this.movingSlot.fromDay, slot_time: this.movingSlot.fromTime, patient_name: existingTarget.name, card_color: existingTarget.color }, { onConflict: 'day_of_week,slot_time' });
               } else {
-                await supabaseClient.from('appointments').delete()
-                  .match({ day_of_week: this.movingSlot.fromDay, slot_time: this.movingSlot.fromTime });
+                await supabaseClient.from('appointments').delete().match({ day_of_week: this.movingSlot.fromDay, slot_time: this.movingSlot.fromTime });
               }
             }
-
             this.movingSlot = null;
             return;
           }
@@ -451,19 +318,12 @@
             this.selectedSlotData = existing;
             this.showActionModal = true;
           } else {
-            this.form = {
-              name: '',
-              time: time,
-              selectedDays: [dayId],
-              color: this.palette[Math.floor(Math.random() * this.palette.length)]
-            };
+            this.form = { name: '', time: time, selectedDays: [dayId], color: this.palette[Math.floor(Math.random() * this.palette.length)] };
             this.showAddModal = true;
           }
         },
 
-        handleDragStart(dayId, time) {
-          this.dragSource = { dayId, time };
-        },
+        handleDragStart(dayId, time) { this.dragSource = { dayId, time }; },
 
         async handleDrop(targetDay, targetTime) {
           if (!this.dragSource) return;
@@ -475,50 +335,25 @@
           const targetData = this.schedule[targetKey];
 
           this.schedule[targetKey] = sourceData;
+          if (targetData) { this.schedule[sourceKey] = targetData; } else { delete this.schedule[sourceKey]; }
+
+          await supabaseClient.from('appointments').upsert({ day_of_week: targetDay, slot_time: targetTime, patient_name: sourceData.name, card_color: sourceData.color }, { onConflict: 'day_of_week,slot_time' });
           if (targetData) {
-            this.schedule[sourceKey] = targetData;
+            await supabaseClient.from('appointments').upsert({ day_of_week: this.dragSource.dayId, slot_time: this.dragSource.time, patient_name: targetData.name, card_color: targetData.color }, { onConflict: 'day_of_week,slot_time' });
           } else {
-            delete this.schedule[sourceKey];
+            await supabaseClient.from('appointments').delete().match({ day_of_week: this.dragSource.dayId, slot_time: this.dragSource.time });
           }
-
-          // Persistir Supabase
-          await supabaseClient.from('appointments').upsert({
-            day_of_week: targetDay,
-            slot_time: targetTime,
-            patient_name: sourceData.name,
-            card_color: sourceData.color
-          }, { onConflict: 'day_of_week,slot_time' });
-
-          if (targetData) {
-            await supabaseClient.from('appointments').upsert({
-              day_of_week: this.dragSource.dayId,
-              slot_time: this.dragSource.time,
-              patient_name: targetData.name,
-              card_color: targetData.color
-            }, { onConflict: 'day_of_week,slot_time' });
-          } else {
-            await supabaseClient.from('appointments').delete()
-              .match({ day_of_week: this.dragSource.dayId, slot_time: this.dragSource.time });
-          }
-
           this.dragSource = null;
         },
 
         openAddModal() {
-          this.form = {
-            name: '',
-            time: this.timeSlots[0] || '07:00',
-            selectedDays: [1, 3],
-            color: this.palette[0]
-          };
+          this.form = { name: '', time: this.timeSlots[0], selectedDays: [1, 3], color: this.palette[0] };
           this.showAddModal = true;
         },
 
         toggleFormDay(dayId) {
           if (this.form.selectedDays.includes(dayId)) {
-            if (this.form.selectedDays.length > 1) {
-              this.form.selectedDays = this.form.selectedDays.filter(d => d !== dayId);
-            }
+            if (this.form.selectedDays.length > 1) this.form.selectedDays = this.form.selectedDays.filter(d => d !== dayId);
           } else {
             this.form.selectedDays.push(dayId);
           }
@@ -527,33 +362,19 @@
         async saveAppointment() {
           if (!this.form.name.trim()) return;
           for (const dayId of this.form.selectedDays) {
-            this.schedule[`${dayId}-${this.form.time}`] = {
-              name: this.form.name.trim(),
-              color: this.form.color
-            };
-            await supabaseClient.from('appointments').upsert({
-              day_of_week: dayId,
-              slot_time: this.form.time,
-              patient_name: this.form.name.trim(),
-              card_color: this.form.color
-            }, { onConflict: 'day_of_week,slot_time' });
+            this.schedule[`${dayId}-${this.form.time}`] = { name: this.form.name.trim(), color: this.form.color };
+            await supabaseClient.from('appointments').upsert({ day_of_week: dayId, slot_time: this.form.time, patient_name: this.form.name.trim(), card_color: this.form.color }, { onConflict: 'day_of_week,slot_time' });
           }
           this.showAddModal = false;
         },
 
         startMoveMode() {
-          this.movingSlot = {
-            fromDay: this.selectedCell.day,
-            fromTime: this.selectedCell.time,
-            name: this.selectedSlotData.name,
-            color: this.selectedSlotData.color
-          };
+          this.movingSlot = { fromDay: this.selectedCell.day, fromTime: this.selectedCell.time, name: this.selectedSlotData.name, color: this.selectedSlotData.color };
           this.showActionModal = false;
         },
 
         async deleteSingleSlot() {
-          const d = this.selectedCell.day;
-          const t = this.selectedCell.time;
+          const d = this.selectedCell.day, t = this.selectedCell.time;
           delete this.schedule[`${d}-${t}`];
           await supabaseClient.from('appointments').delete().match({ day_of_week: d, slot_time: t });
           this.showActionModal = false;
@@ -561,19 +382,12 @@
 
         async deleteAllPatientSlots() {
           const targetName = this.selectedSlotData.name;
-          Object.keys(this.schedule).forEach(key => {
-            if (this.schedule[key].name === targetName) {
-              delete this.schedule[key];
-            }
-          });
+          Object.keys(this.schedule).forEach(k => { if (this.schedule[k].name === targetName) delete this.schedule[k]; });
           await supabaseClient.from('appointments').delete().eq('patient_name', targetName);
           this.showActionModal = false;
         },
 
-        openNewTimeModal() {
-          this.newTimeInput = '';
-          this.showTimeModal = true;
-        },
+        openNewTimeModal() { this.newTimeInput = ''; this.showTimeModal = true; },
 
         async addTimeSlot() {
           const clean = this.newTimeInput.trim();
@@ -586,60 +400,12 @@
         },
 
         async removeTimeSlot(time) {
-          if (confirm(`Remover o horário ${time} da grade?`)) {
+          if (confirm(`Remover horário ${time}?`)) {
             this.timeSlots = this.timeSlots.filter(t => t !== time);
-            Object.keys(this.schedule).forEach(key => {
-              if (key.endsWith(`-${time}`)) delete this.schedule[key];
-            });
+            Object.keys(this.schedule).forEach(k => { if (k.endsWith(`-${time}`)) delete this.schedule[k]; });
             await supabaseClient.from('time_slots').delete().eq('slot_time', time);
             await supabaseClient.from('appointments').delete().eq('slot_time', time);
           }
-        },
-
-        totalWeeklySessions() {
-          return Object.keys(this.schedule).length;
-        },
-
-        patientSummary() {
-          const map = {};
-          Object.values(this.schedule).forEach(slot => {
-            if (!map[slot.name]) {
-              map[slot.name] = { name: slot.name, color: slot.color, count: 0 };
-            }
-            map[slot.name].count++;
-          });
-          return Object.values(map).sort((a, b) => b.count - a.count);
-        },
-
-        async loadInitialDemoData() {
-          const demo = [
-            { day: 1, time: '07:00', name: 'Seu Garcia', color: '#b45309' },
-            { day: 3, time: '07:00', name: 'Seu Garcia', color: '#b45309' },
-            { day: 2, time: '07:00', name: 'Dona Vilanir', color: '#15803d' },
-            { day: 4, time: '07:00', name: 'Dona Vilanir', color: '#15803d' },
-            { day: 5, time: '07:00', name: 'Dona Luzieda', color: '#6d28d9' },
-            { day: 1, time: '07:45', name: 'Seu Toinho', color: '#4338ca' },
-            { day: 2, time: '07:45', name: 'Seu Toinho', color: '#4338ca' },
-            { day: 4, time: '07:45', name: 'Seu Toinho', color: '#4338ca' },
-            { day: 1, time: '08:35', name: 'Seu Zé', color: '#3f3f46' },
-            { day: 2, time: '08:35', name: 'Seu Zé', color: '#3f3f46' },
-            { day: 4, time: '08:35', name: 'Seu Zé', color: '#3f3f46' },
-            { day: 1, time: '14:00', name: 'Dona Aldacir', color: '#1d4ed8' },
-            { day: 3, time: '14:00', name: 'Dona Aldacir', color: '#1d4ed8' },
-            { day: 2, time: '14:45', name: 'Conceição', color: '#be123c' },
-            { day: 4, time: '14:45', name: 'Conceição', color: '#be123c' }
-          ];
-
-          for (const item of demo) {
-            await supabaseClient.from('appointments').upsert({
-              day_of_week: item.day,
-              slot_time: item.time,
-              patient_name: item.name,
-              card_color: item.color
-            }, { onConflict: 'day_of_week,slot_time' });
-          }
-          await this.fetchDataFromSupabase();
-          alert('Dados de exemplo carregados no Supabase com sucesso!');
         }
       };
     }
