@@ -48,7 +48,7 @@
           :class="tab === 'dashboard' ? 'bg-zinc-800 text-emerald-400 shadow' : 'text-zinc-400 hover:text-zinc-200'"
           class="px-3 py-1.5 rounded-lg text-xs font-medium transition flex items-center gap-1.5">
           <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          Dashboard
+          Dashboard & Financeiro
         </button>
       </div>
 
@@ -118,8 +118,10 @@
                         draggable="true"
                         @dragstart="handleDragStart(day.id, time)"
                         :style="`background-color: ${getSlot(day.id, time).color};`"
-                        class="w-full h-full min-h-[46px] rounded-xl px-2.5 py-1.5 flex flex-col justify-center items-center text-center shadow-md border border-white/15 select-none transition transform active:scale-95">
-                        <span class="text-xs font-bold text-white leading-tight line-clamp-2 drop-shadow-sm" x-text="getSlot(day.id, time).name"></span>
+                        class="w-full h-full min-h-[46px] rounded-xl px-2.5 py-1.5 flex flex-col justify-center items-center text-center shadow-md border border-white/15 select-none transition transform active:scale-95 relative group">
+                        <span class="text-xs font-bold text-white leading-tight line-clamp-1 drop-shadow-sm" x-text="getSlot(day.id, time).name"></span>
+                        <!-- Indicador se houver observação -->
+                        <span x-show="getSlot(day.id, time).note" class="absolute top-1 right-1 w-2 h-2 rounded-full bg-white/80" title="Possui observação"></span>
                       </div>
                     </template>
 
@@ -137,11 +139,11 @@
       </div>
     </div>
     <div class="mt-3 text-[11px] text-zinc-500 px-1">
-      💡 Toque em um horário livre para agendar ou em cima de um paciente para mover/remover.
+      💡 Toque em um horário livre para agendar ou em cima de um paciente para ver notas, mover ou remover.
     </div>
   </main>
 
-  <!-- DASHBOARD ANALÍTICO REVOLUCIONÁRIO -->
+  <!-- DASHBOARD FINANCEIRO E ANALÍTICO -->
   <main x-show="tab === 'dashboard'" x-cloak class="flex-1 max-w-6xl w-full mx-auto p-3 sm:p-4 space-y-4">
     
     <!-- Cards de Métricas Principais -->
@@ -169,15 +171,23 @@
         </div>
       </div>
 
+      <!-- Faturamento com Valor Editável -->
       <div class="bg-gradient-to-br from-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 shadow-xl relative overflow-hidden">
         <div class="absolute top-0 right-0 p-4 opacity-10 text-purple-400 text-4xl font-black">💰</div>
         <p class="text-xs font-medium text-zinc-400 uppercase tracking-wider">Faturamento Estimado</p>
         <p class="text-3xl font-black text-emerald-400 mt-1" x-text="estimatedRevenue()"></p>
-        <div class="mt-2 text-[11px] text-zinc-400 font-medium">Base R$ 70 / sessão</div>
+        <div class="mt-2 flex items-center gap-1.5 text-[11px] text-zinc-400 font-medium">
+          <span>Sessão: R$</span>
+          <input 
+            type="number" 
+            x-model.number="sessionPrice" 
+            @change="saveSessionPrice()"
+            class="w-14 bg-zinc-900 border border-zinc-700 rounded px-1 text-white text-xs font-bold text-center focus:outline-none focus:border-emerald-500" />
+        </div>
       </div>
     </div>
 
-    <!-- Ranking de Pacientes & Resumo -->
+    <!-- Seção Inferior: Prontuário Rápido / Notas & Ranking -->
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
       <div class="lg:col-span-2 bg-zinc-900/90 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xl">
         <div class="flex items-center justify-between mb-4">
@@ -280,6 +290,15 @@
         </div>
 
         <div>
+          <label class="block text-xs font-medium text-zinc-400 mb-1.5">Observação / Prontuário Rápido (Opcional)</label>
+          <input 
+            type="text" 
+            x-model="form.note" 
+            placeholder="Ex: Dor lombar / Paga mensalidade"
+            class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+
+        <div>
           <label class="block text-xs font-medium text-zinc-400 mb-1.5">Cor do Cartão</label>
           <div class="flex flex-wrap gap-2">
             <template x-for="c in palette" :key="c">
@@ -302,15 +321,26 @@
     </div>
   </div>
 
-  <!-- MODAL: AÇÕES DO PACIENTE -->
+  <!-- MODAL: AÇÕES DO PACIENTE & PRONTUÁRIO / NOTAS -->
   <div x-show="showActionModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-xs p-5 shadow-2xl space-y-3">
+    <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
       <div>
         <span class="text-[11px] text-zinc-400" x-text="`${getDayName(selectedCell?.day)} às ${selectedCell?.time}`"></span>
         <h3 class="text-base font-bold text-white mt-0.5" x-text="selectedSlotData?.name"></h3>
       </div>
 
-      <div class="space-y-2">
+      <!-- Campo de Anotações / Observações do Paciente -->
+      <div class="space-y-1">
+        <label class="block text-xs font-medium text-zinc-400">Observações / Notas da Sessão</label>
+        <textarea 
+          x-model="selectedSlotData.note" 
+          @input="updateNote()"
+          placeholder="Ex: Alinhamento postural, cuidado com o joelho esquerdo..."
+          rows="2"
+          class="w-full bg-zinc-950 border border-zinc-700/80 rounded-xl p-2.5 text-xs text-white focus:outline-none focus:border-emerald-500 resize-none"></textarea>
+      </div>
+
+      <div class="space-y-2 pt-1">
         <button 
           @click="startMoveMode()" 
           class="w-full py-2.5 px-3 rounded-xl bg-amber-600/20 border border-amber-500/40 text-amber-300 text-xs font-semibold">
@@ -358,6 +388,7 @@
     function agendaApp() {
       return {
         tab: 'grade',
+        sessionPrice: localStorage.getItem('fisio_session_price') ? Number(localStorage.getItem('fisio_session_price')) : 70,
         days: [
           { id: 1, name: 'Segunda', short: 'Seg' },
           { id: 2, name: 'Terça', short: 'Ter' },
@@ -373,10 +404,10 @@
         showTimeModal: false,
         newTimeInput: '',
         selectedCell: null,
-        selectedSlotData: null,
+        selectedSlotData: { name: '', note: '' },
         movingSlot: null,
         dragSource: null,
-        form: { name: '', time: '07:00', selectedDays: [1], color: '#15803d' },
+        form: { name: '', time: '07:00', selectedDays: [1], color: '#15803d', note: '' },
 
         async init() {
           await this.fetchData();
@@ -389,9 +420,19 @@
           const { data: appData } = await supabaseClient.from('appointments').select('*');
           if (appData) {
             const newSched = {};
-            appData.forEach(i => { newSched[`${i.day_of_week}-${i.slot_time}`] = { name: i.patient_name, color: i.card_color }; });
+            appData.forEach(i => { 
+              newSched[`${i.day_of_week}-${i.slot_time}`] = { 
+                name: i.patient_name, 
+                color: i.card_color,
+                note: i.note || ''
+              }; 
+            });
             this.schedule = newSched;
           }
+        },
+
+        saveSessionPrice() {
+          localStorage.setItem('fisio_session_price', this.sessionPrice);
         },
 
         getSlot(dayId, time) { return this.schedule[`${dayId}-${time}`] || null; },
@@ -403,18 +444,30 @@
             const sourceKey = `${this.movingSlot.fromDay}-${this.movingSlot.fromTime}`;
             const existingTarget = this.schedule[targetKey];
 
-            this.schedule[targetKey] = { name: this.movingSlot.name, color: this.movingSlot.color };
+            this.schedule[targetKey] = { name: this.movingSlot.name, color: this.movingSlot.color, note: this.movingSlot.note };
             if (existingTarget && targetKey !== sourceKey) {
               this.schedule[sourceKey] = existingTarget;
             } else if (targetKey !== sourceKey) {
               delete this.schedule[sourceKey];
             }
 
-            await supabaseClient.from('appointments').upsert({ day_of_week: dayId, slot_time: time, patient_name: this.movingSlot.name, card_color: this.movingSlot.color }, { onConflict: 'day_of_week,slot_time' });
+            await supabaseClient.from('appointments').upsert({ 
+              day_of_week: dayId, 
+              slot_time: time, 
+              patient_name: this.movingSlot.name, 
+              card_color: this.movingSlot.color,
+              note: this.movingSlot.note
+            }, { onConflict: 'day_of_week,slot_time' });
 
             if (targetKey !== sourceKey) {
               if (existingTarget) {
-                await supabaseClient.from('appointments').upsert({ day_of_week: this.movingSlot.fromDay, slot_time: this.movingSlot.fromTime, patient_name: existingTarget.name, card_color: existingTarget.color }, { onConflict: 'day_of_week,slot_time' });
+                await supabaseClient.from('appointments').upsert({ 
+                  day_of_week: this.movingSlot.fromDay, 
+                  slot_time: this.movingSlot.fromTime, 
+                  patient_name: existingTarget.name, 
+                  card_color: existingTarget.color,
+                  note: existingTarget.note
+                }, { onConflict: 'day_of_week,slot_time' });
               } else {
                 await supabaseClient.from('appointments').delete().match({ day_of_week: this.movingSlot.fromDay, slot_time: this.movingSlot.fromTime });
               }
@@ -429,8 +482,23 @@
             this.selectedSlotData = existing;
             this.showActionModal = true;
           } else {
-            this.form = { name: '', time: time, selectedDays: [dayId], color: this.palette[Math.floor(Math.random() * this.palette.length)] };
+            this.form = { name: '', time: time, selectedDays: [dayId], color: this.palette[Math.floor(Math.random() * this.palette.length)], note: '' };
             this.showAddModal = true;
+          }
+        },
+
+        async updateNote() {
+          if (!this.selectedCell) return;
+          const key = `${this.selectedCell.day}-${this.selectedCell.time}`;
+          if (this.schedule[key]) {
+            this.schedule[key].note = this.selectedSlotData.note;
+            await supabaseClient.from('appointments').upsert({
+              day_of_week: this.selectedCell.day,
+              slot_time: this.selectedCell.time,
+              patient_name: this.selectedSlotData.name,
+              card_color: this.selectedSlotData.color,
+              note: this.selectedSlotData.note
+            }, { onConflict: 'day_of_week,slot_time' });
           }
         },
 
@@ -448,9 +516,9 @@
           this.schedule[targetKey] = sourceData;
           if (targetData) { this.schedule[sourceKey] = targetData; } else { delete this.schedule[sourceKey]; }
 
-          await supabaseClient.from('appointments').upsert({ day_of_week: targetDay, slot_time: targetTime, patient_name: sourceData.name, card_color: sourceData.color }, { onConflict: 'day_of_week,slot_time' });
+          await supabaseClient.from('appointments').upsert({ day_of_week: targetDay, slot_time: targetTime, patient_name: sourceData.name, card_color: sourceData.color, note: sourceData.note }, { onConflict: 'day_of_week,slot_time' });
           if (targetData) {
-            await supabaseClient.from('appointments').upsert({ day_of_week: this.dragSource.dayId, slot_time: this.dragSource.time, patient_name: targetData.name, card_color: targetData.color }, { onConflict: 'day_of_week,slot_time' });
+            await supabaseClient.from('appointments').upsert({ day_of_week: this.dragSource.dayId, slot_time: this.dragSource.time, patient_name: targetData.name, card_color: targetData.color, note: targetData.note }, { onConflict: 'day_of_week,slot_time' });
           } else {
             await supabaseClient.from('appointments').delete().match({ day_of_week: this.dragSource.dayId, slot_time: this.dragSource.time });
           }
@@ -458,7 +526,7 @@
         },
 
         openAddModal() {
-          this.form = { name: '', time: this.timeSlots[0], selectedDays: [1, 3], color: this.palette[0] };
+          this.form = { name: '', time: this.timeSlots[0], selectedDays: [1, 3], color: this.palette[0], note: '' };
           this.showAddModal = true;
         },
 
@@ -473,14 +541,20 @@
         async saveAppointment() {
           if (!this.form.name.trim()) return;
           for (const dayId of this.form.selectedDays) {
-            this.schedule[`${dayId}-${this.form.time}`] = { name: this.form.name.trim(), color: this.form.color };
-            await supabaseClient.from('appointments').upsert({ day_of_week: dayId, slot_time: this.form.time, patient_name: this.form.name.trim(), card_color: this.form.color }, { onConflict: 'day_of_week,slot_time' });
+            this.schedule[`${dayId}-${this.form.time}`] = { name: this.form.name.trim(), color: this.form.color, note: this.form.note.trim() };
+            await supabaseClient.from('appointments').upsert({ 
+              day_of_week: dayId, 
+              slot_time: this.form.time, 
+              patient_name: this.form.name.trim(), 
+              card_color: this.form.color,
+              note: this.form.note.trim()
+            }, { onConflict: 'day_of_week,slot_time' });
           }
           this.showAddModal = false;
         },
 
         startMoveMode() {
-          this.movingSlot = { fromDay: this.selectedCell.day, fromTime: this.selectedCell.time, name: this.selectedSlotData.name, color: this.selectedSlotData.color };
+          this.movingSlot = { fromDay: this.selectedCell.day, fromTime: this.selectedCell.time, name: this.selectedSlotData.name, color: this.selectedSlotData.color, note: this.selectedSlotData.note };
           this.showActionModal = false;
         },
 
@@ -527,7 +601,7 @@
         },
         estimatedRevenue() {
           const monthlySessions = this.totalWeeklySessions() * 4;
-          return (monthlySessions * 70).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+          return (monthlySessions * this.sessionPrice).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         },
         patientSummary() {
           const map = {};
