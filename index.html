@@ -8,13 +8,14 @@
   <link rel="manifest" href="manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.1/dist/cdn.min.js"></script>
+  <!-- Supabase JS Client -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     body {
       background-color: #09090b;
       color: #f4f4f5;
       -webkit-tap-highlight-color: transparent;
     }
-    /* Custom Scrollbar Dark */
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #09090b; }
     ::-webkit-scrollbar-thumb { background: #27272a; border-radius: 3px; }
@@ -32,7 +33,7 @@
         </div>
         <div>
           <h1 class="text-base font-bold tracking-tight text-white leading-none">FisioAgenda</h1>
-          <p class="text-xs text-zinc-400 mt-0.5">Grade Semanal & Atendimentos</p>
+          <p class="text-xs text-zinc-400 mt-0.5" x-text="syncStatus"></p>
         </div>
       </div>
 
@@ -67,7 +68,7 @@
       </div>
     </div>
 
-    <!-- Banner de Modo Movimentação (Mobile/Desktop) -->
+    <!-- Banner de Modo Movimentação -->
     <div x-show="movingSlot !== null" x-transition class="max-w-6xl mx-auto mt-2.5 bg-amber-500/10 border border-amber-500/30 rounded-lg px-3 py-2 flex items-center justify-between">
       <div class="text-xs text-amber-300">
         Movendo <strong class="text-white" x-text="movingSlot?.name"></strong> — toque em qualquer horário vazio ou ocupado para trocar.
@@ -147,11 +148,11 @@
 
     <div class="mt-3 flex flex-wrap items-center justify-between text-xs text-zinc-500 gap-2">
       <span>Dica: Toque em um horário vazio para agendar ou em um paciente para mover/editar.</span>
-      <button @click="resetDemoData()" class="text-zinc-500 hover:text-zinc-300 underline">Restaurar exemplo</button>
+      <button @click="loadInitialDemoData()" class="text-zinc-500 hover:text-zinc-300 underline">Popular dados iniciais</button>
     </div>
   </main>
 
-  <!-- CONTEÚDO 2: DASHBOARD DE ATENDIMENTOS (SEMANA, MÊS, ANO) -->
+  <!-- CONTEÚDO 2: DASHBOARD DE ATENDIMENTOS -->
   <main x-show="tab === 'metricas'" x-cloak class="flex-1 max-w-4xl w-full mx-auto p-4 space-y-5">
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
       <div class="bg-zinc-900/90 border border-zinc-800 rounded-xl p-4">
@@ -189,7 +190,7 @@
     </div>
   </main>
 
-  <!-- MODAL: ADICIONAR PACIENTE (COM OPÇÃO DE REPETIR 2x OU 3x) -->
+  <!-- MODAL: ADICIONAR PACIENTE -->
   <div x-show="showAddModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div @click.away="showAddModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-md p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
@@ -258,7 +259,7 @@
     </div>
   </div>
 
-  <!-- MODAL: AÇÕES DO PACIENTE SELECIONADO (MOVER / EDITAR / APAGAR) -->
+  <!-- MODAL: AÇÕES DO PACIENTE SELECIONADO -->
   <div x-show="showActionModal" x-cloak class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
     <div @click.away="showActionModal = false" class="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl space-y-4">
       <div>
@@ -316,9 +317,15 @@
       navigator.serviceWorker.register('sw.js').catch(() => {});
     }
 
+    // Configuração Supabase
+    const SUPABASE_URL = 'https://hmlbohdlopqchnqigqsn.supabase.co';
+    const SUPABASE_KEY = 'sb_publishable_WXw0rAcrzk_Y5qatYY0clA_8WyFznPv';
+    const supabaseClient = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
     function agendaApp() {
       return {
         tab: 'grade',
+        syncStatus: 'Conectando ao Supabase...',
         days: [
           { id: 1, name: 'Segunda', short: 'Seg' },
           { id: 2, name: 'Terça', short: 'Ter' },
@@ -327,16 +334,9 @@
           { id: 5, name: 'Sexta', short: 'Sex' }
         ],
         timeSlots: ['07:00', '07:45', '08:35', '09:30', '10:15', '14:00', '14:45', '15:35', '16:20', '17:10'],
-        schedule: {}, // chave: "day-time", valor: { name, color }
+        schedule: {}, // Chave: "day-time", valor: { name, color }
         palette: [
-          '#15803d', // Verde
-          '#b45309', // Laranja escuro
-          '#1d4ed8', // Azul
-          '#6d28d9', // Roxo
-          '#be123c', // Carmesim
-          '#0f766e', // Teal
-          '#4338ca', // Índigo
-          '#3f3f46'  // Grafite
+          '#15803d', '#b45309', '#1d4ed8', '#6d28d9', '#be123c', '#0f766e', '#4338ca', '#3f3f46'
         ],
         showAddModal: false,
         showActionModal: false,
@@ -353,20 +353,44 @@
           color: '#15803d'
         },
 
-        init() {
-          const savedTimes = localStorage.getItem('fisio_times');
-          const savedSchedule = localStorage.getItem('fisio_schedule');
-          if (savedTimes) this.timeSlots = JSON.parse(savedTimes);
-          if (savedSchedule) {
-            this.schedule = JSON.parse(savedSchedule);
-          } else {
-            this.resetDemoData();
-          }
+        async init() {
+          await this.fetchDataFromSupabase();
         },
 
-        saveStorage() {
-          localStorage.setItem('fisio_times', JSON.stringify(this.timeSlots));
-          localStorage.setItem('fisio_schedule', JSON.stringify(this.schedule));
+        async fetchDataFromSupabase() {
+          try {
+            this.syncStatus = 'Sincronizando nuvem...';
+            
+            // Buscar horários
+            const { data: timesData, error: timesError } = await supabaseClient
+              .from('time_slots')
+              .select('slot_time')
+              .order('sort_order', { ascending: true });
+            
+            if (!timesError && timesData && timesData.length > 0) {
+              this.timeSlots = timesData.map(t => t.slot_time);
+            }
+
+            // Buscar agendamentos
+            const { data: appData, error: appError } = await supabaseClient
+              .from('appointments')
+              .select('*');
+
+            if (!appError && appData) {
+              const newSched = {};
+              appData.forEach(item => {
+                newSched[`${item.day_of_week}-${item.slot_time}`] = {
+                  name: item.patient_name,
+                  color: item.card_color
+                };
+              });
+              this.schedule = newSched;
+            }
+            this.syncStatus = 'Conectado à nuvem ☁️';
+          } catch (e) {
+            console.error(e);
+            this.syncStatus = 'Erro de conexão';
+          }
         },
 
         getSlot(dayId, time) {
@@ -378,27 +402,46 @@
           return d ? d.name : '';
         },
 
-        handleCellClick(dayId, time) {
-          // Se estiver no modo de movimentação
+        async handleCellClick(dayId, time) {
           if (this.movingSlot) {
             const targetKey = `${dayId}-${time}`;
             const sourceKey = `${this.movingSlot.fromDay}-${this.movingSlot.fromTime}`;
             const existingTarget = this.schedule[targetKey];
 
-            // Move ou troca de lugar
+            // Atualiza localmente
             this.schedule[targetKey] = {
               name: this.movingSlot.name,
               color: this.movingSlot.color
             };
-
             if (existingTarget && targetKey !== sourceKey) {
               this.schedule[sourceKey] = existingTarget;
             } else if (targetKey !== sourceKey) {
               delete this.schedule[sourceKey];
             }
 
+            // Salva no Supabase (upsert)
+            await supabaseClient.from('appointments').upsert({
+              day_of_week: dayId,
+              slot_time: time,
+              patient_name: this.movingSlot.name,
+              card_color: this.movingSlot.color
+            }, { onConflict: 'day_of_week,slot_time' });
+
+            if (targetKey !== sourceKey) {
+              if (existingTarget) {
+                await supabaseClient.from('appointments').upsert({
+                  day_of_week: this.movingSlot.fromDay,
+                  slot_time: this.movingSlot.fromTime,
+                  patient_name: existingTarget.name,
+                  card_color: existingTarget.color
+                }, { onConflict: 'day_of_week,slot_time' });
+              } else {
+                await supabaseClient.from('appointments').delete()
+                  .match({ day_of_week: this.movingSlot.fromDay, slot_time: this.movingSlot.fromTime });
+              }
+            }
+
             this.movingSlot = null;
-            this.saveStorage();
             return;
           }
 
@@ -418,12 +461,11 @@
           }
         },
 
-        // Drag and Drop Desktop
         handleDragStart(dayId, time) {
           this.dragSource = { dayId, time };
         },
 
-        handleDrop(targetDay, targetTime) {
+        async handleDrop(targetDay, targetTime) {
           if (!this.dragSource) return;
           const sourceKey = `${this.dragSource.dayId}-${this.dragSource.time}`;
           const targetKey = `${targetDay}-${targetTime}`;
@@ -438,15 +480,35 @@
           } else {
             delete this.schedule[sourceKey];
           }
+
+          // Persistir Supabase
+          await supabaseClient.from('appointments').upsert({
+            day_of_week: targetDay,
+            slot_time: targetTime,
+            patient_name: sourceData.name,
+            card_color: sourceData.color
+          }, { onConflict: 'day_of_week,slot_time' });
+
+          if (targetData) {
+            await supabaseClient.from('appointments').upsert({
+              day_of_week: this.dragSource.dayId,
+              slot_time: this.dragSource.time,
+              patient_name: targetData.name,
+              card_color: targetData.color
+            }, { onConflict: 'day_of_week,slot_time' });
+          } else {
+            await supabaseClient.from('appointments').delete()
+              .match({ day_of_week: this.dragSource.dayId, slot_time: this.dragSource.time });
+          }
+
           this.dragSource = null;
-          this.saveStorage();
         },
 
         openAddModal() {
           this.form = {
             name: '',
             time: this.timeSlots[0] || '07:00',
-            selectedDays: [1, 3], // Padrão sugerido 2x na semana
+            selectedDays: [1, 3],
             color: this.palette[0]
           };
           this.showAddModal = true;
@@ -462,15 +524,20 @@
           }
         },
 
-        saveAppointment() {
+        async saveAppointment() {
           if (!this.form.name.trim()) return;
-          this.form.selectedDays.forEach(dayId => {
+          for (const dayId of this.form.selectedDays) {
             this.schedule[`${dayId}-${this.form.time}`] = {
               name: this.form.name.trim(),
               color: this.form.color
             };
-          });
-          this.saveStorage();
+            await supabaseClient.from('appointments').upsert({
+              day_of_week: dayId,
+              slot_time: this.form.time,
+              patient_name: this.form.name.trim(),
+              card_color: this.form.color
+            }, { onConflict: 'day_of_week,slot_time' });
+          }
           this.showAddModal = false;
         },
 
@@ -484,20 +551,22 @@
           this.showActionModal = false;
         },
 
-        deleteSingleSlot() {
-          delete this.schedule[`${this.selectedCell.day}-${this.selectedCell.time}`];
-          this.saveStorage();
+        async deleteSingleSlot() {
+          const d = this.selectedCell.day;
+          const t = this.selectedCell.time;
+          delete this.schedule[`${d}-${t}`];
+          await supabaseClient.from('appointments').delete().match({ day_of_week: d, slot_time: t });
           this.showActionModal = false;
         },
 
-        deleteAllPatientSlots() {
+        async deleteAllPatientSlots() {
           const targetName = this.selectedSlotData.name;
           Object.keys(this.schedule).forEach(key => {
             if (this.schedule[key].name === targetName) {
               delete this.schedule[key];
             }
           });
-          this.saveStorage();
+          await supabaseClient.from('appointments').delete().eq('patient_name', targetName);
           this.showActionModal = false;
         },
 
@@ -506,23 +575,24 @@
           this.showTimeModal = true;
         },
 
-        addTimeSlot() {
+        async addTimeSlot() {
           const clean = this.newTimeInput.trim();
           if (clean && !this.timeSlots.includes(clean)) {
             this.timeSlots.push(clean);
             this.timeSlots.sort();
-            this.saveStorage();
+            await supabaseClient.from('time_slots').upsert({ slot_time: clean, sort_order: this.timeSlots.indexOf(clean) });
           }
           this.showTimeModal = false;
         },
 
-        removeTimeSlot(time) {
+        async removeTimeSlot(time) {
           if (confirm(`Remover o horário ${time} da grade?`)) {
             this.timeSlots = this.timeSlots.filter(t => t !== time);
             Object.keys(this.schedule).forEach(key => {
               if (key.endsWith(`-${time}`)) delete this.schedule[key];
             });
-            this.saveStorage();
+            await supabaseClient.from('time_slots').delete().eq('slot_time', time);
+            await supabaseClient.from('appointments').delete().eq('slot_time', time);
           }
         },
 
@@ -541,25 +611,35 @@
           return Object.values(map).sort((a, b) => b.count - a.count);
         },
 
-        resetDemoData() {
-          this.schedule = {
-            '1-07:00': { name: 'Seu Garcia', color: '#b45309' },
-            '3-07:00': { name: 'Seu Garcia', color: '#b45309' },
-            '2-07:00': { name: 'Dona Vilanir', color: '#15803d' },
-            '4-07:00': { name: 'Dona Vilanir', color: '#15803d' },
-            '5-07:00': { name: 'Dona Luzieda', color: '#6d28d9' },
-            '1-07:45': { name: 'Seu Toinho', color: '#4338ca' },
-            '2-07:45': { name: 'Seu Toinho', color: '#4338ca' },
-            '4-07:45': { name: 'Seu Toinho', color: '#4338ca' },
-            '1-08:35': { name: 'Seu Zé', color: '#3f3f46' },
-            '2-08:35': { name: 'Seu Zé', color: '#3f3f46' },
-            '4-08:35': { name: 'Seu Zé', color: '#3f3f46' },
-            '1-14:00': { name: 'Dona Aldacir', color: '#1d4ed8' },
-            '3-14:00': { name: 'Dona Aldacir', color: '#1d4ed8' },
-            '2-14:45': { name: 'Conceição', color: '#be123c' },
-            '4-14:45': { name: 'Conceição', color: '#be123c' }
-          };
-          this.saveStorage();
+        async loadInitialDemoData() {
+          const demo = [
+            { day: 1, time: '07:00', name: 'Seu Garcia', color: '#b45309' },
+            { day: 3, time: '07:00', name: 'Seu Garcia', color: '#b45309' },
+            { day: 2, time: '07:00', name: 'Dona Vilanir', color: '#15803d' },
+            { day: 4, time: '07:00', name: 'Dona Vilanir', color: '#15803d' },
+            { day: 5, time: '07:00', name: 'Dona Luzieda', color: '#6d28d9' },
+            { day: 1, time: '07:45', name: 'Seu Toinho', color: '#4338ca' },
+            { day: 2, time: '07:45', name: 'Seu Toinho', color: '#4338ca' },
+            { day: 4, time: '07:45', name: 'Seu Toinho', color: '#4338ca' },
+            { day: 1, time: '08:35', name: 'Seu Zé', color: '#3f3f46' },
+            { day: 2, time: '08:35', name: 'Seu Zé', color: '#3f3f46' },
+            { day: 4, time: '08:35', name: 'Seu Zé', color: '#3f3f46' },
+            { day: 1, time: '14:00', name: 'Dona Aldacir', color: '#1d4ed8' },
+            { day: 3, time: '14:00', name: 'Dona Aldacir', color: '#1d4ed8' },
+            { day: 2, time: '14:45', name: 'Conceição', color: '#be123c' },
+            { day: 4, time: '14:45', name: 'Conceição', color: '#be123c' }
+          ];
+
+          for (const item of demo) {
+            await supabaseClient.from('appointments').upsert({
+              day_of_week: item.day,
+              slot_time: item.time,
+              patient_name: item.name,
+              card_color: item.color
+            }, { onConflict: 'day_of_week,slot_time' });
+          }
+          await this.fetchDataFromSupabase();
+          alert('Dados de exemplo carregados no Supabase com sucesso!');
         }
       };
     }
